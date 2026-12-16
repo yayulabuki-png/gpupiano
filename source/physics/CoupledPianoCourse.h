@@ -61,6 +61,8 @@ public:
     int    internalSubsteps() const noexcept { return internalSubsteps_; }
     bool   isActive() const noexcept { return active_; }
     int    contactSampleCount() const noexcept { return contactSamples_; }
+    double cumulativeBridgeWork() const noexcept { return cumBridgeWork_; }
+    double peakStoredEnergy() const noexcept { return peakEnergy_; }
 
 private:
     struct ModeState
@@ -109,6 +111,9 @@ private:
     int    contactSamples_       { 0 };
     bool   active_               { false };
     bool   releasing_            { false };
+    double cumBridgeWork_        { 0.0 };
+    double peakEnergy_           { 0.0 };
+    double prevBridgePos_        { 0.0 };
 
     void rebuildModes();
     double computeContactForce (double compression, double h);

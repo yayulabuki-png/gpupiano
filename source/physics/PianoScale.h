@@ -40,6 +40,12 @@ public:
                                   std::array<StringPhysicalParams, CoupledPianoCourse::kMaxStrings>& outStrings,
                                   int& outNumStrings) noexcept;
 
+    /**
+     * PROVISIONAL register-dependent hammer mass (kg).
+     * Bass heavier, treble lighter – typical manufacturing trend, not measured.
+     */
+    static double hammerMassKg (int midiNote) noexcept;
+
     /** Steel Young's modulus used for core EI approximation (Pa). */
     static constexpr double kSteelYoungModulus = 200e9;
 

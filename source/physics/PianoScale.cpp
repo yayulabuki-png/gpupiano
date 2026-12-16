@@ -29,17 +29,12 @@ ScaleEntry make (int midi, int nStr, double L, double T, double mu, double dCore
 // Values chosen so that the ideal-string fundamental falls near equal-tempered
 // pitch; bending stiffness then produces natural inharmonicity.
 // Replace with a documented measured mensura before any acoustic claim.
-//
-// Sources of typical ranges (not direct table copy):
-//   - Chabassier technical reports / thesis parameter tables
-//   - Bensa et al. (2003) loss trends
-//   - Common published grand-piano scale summaries
 // ---------------------------------------------------------------------------
 const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
     std::array<ScaleEntry, kNumKeys> t {};
 
-    // A0–B0 (wound, 1 string) – long speaking length, high μ
-    t[0]  = make (21, 1, 2.00, 1600.0, 0.040, 0.0018); // A0 ~27.5 Hz
+    // A0–B0 (wound, 1 string)
+    t[0]  = make (21, 1, 2.00, 1600.0, 0.040, 0.0018);
     t[1]  = make (22, 1, 1.95, 1580.0, 0.037, 0.0017);
     t[2]  = make (23, 1, 1.90, 1560.0, 0.034, 0.0016);
 
@@ -54,7 +49,7 @@ const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
             0.00150 - 0.00025 * frac);
     }
 
-    // C2–B2 (transition toward 2 strings)
+    // C2–B2
     for (int i = 15; i <= 26; ++i)
     {
         const double frac = (i - 15) / 12.0;
@@ -66,7 +61,7 @@ const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
             0.00120 - 0.00020 * frac);
     }
 
-    // C3–B3 (2 strings)
+    // C3–B3
     for (int i = 27; i <= 38; ++i)
     {
         const double frac = (i - 27) / 12.0;
@@ -77,8 +72,7 @@ const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
             0.00100 - 0.00012 * frac);
     }
 
-    // C4–B4 (2→3 strings)  — A4 is midi 69 → index 48
-    // Target ideal f0 ≈ 440 Hz → L ≈ 0.65 m, T/μ ≈ (2 L f0)^2
+    // C4–B4 — A4 midi 69 → index 48
     for (int i = 39; i <= 50; ++i)
     {
         const double frac = (i - 39) / 12.0;
@@ -90,7 +84,7 @@ const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
             0.00085 - 0.00008 * frac);
     }
 
-    // C5–B5 (3 strings)
+    // C5–B5
     for (int i = 51; i <= 62; ++i)
     {
         const double frac = (i - 51) / 12.0;
@@ -135,13 +129,19 @@ const ScaleEntry* PianoScale::entryForMidi (int midiNote) noexcept
 
 double PianoScale::unisonSpreadCents (int midiNote) noexcept
 {
-    // PROVISIONAL default envelope inspired by Kirk (1959) preference range
-    // and typical measured spreads: ~1 cent low/mid, rising to ~5 cents in high treble.
     if (midiNote <= 50)
         return 1.0;
-    if (midiNote <= 89) // up to F6
+    if (midiNote <= 89)
         return 1.0 + (2.0 - 1.0) * (midiNote - 50) / (89.0 - 50.0);
     return 2.0 + (5.0 - 2.0) * (midiNote - 89) / (108.0 - 89.0);
+}
+
+double PianoScale::hammerMassKg (int midiNote) noexcept
+{
+    // PROVISIONAL: ~11 g bass → ~5 g treble (typical order of magnitude)
+    const double t = (midiNote - kLowestMidi)
+                   / static_cast<double> (kHighestMidi - kLowestMidi);
+    return 0.011 - 0.006 * t;
 }
 
 bool PianoScale::fillCourseParams (int midiNote,
@@ -166,7 +166,6 @@ bool PianoScale::fillCourseParams (int midiNote,
         const double r = 0.5 * e->coreDiameterMetres;
         p.bendingStiffnessNm2 = kSteelYoungModulus * 3.14159265358979323846 * r * r * r * r / 4.0;
 
-        // Symmetric zero-centroid detuning
         double cents = 0.0;
         if (outNumStrings == 2)
             cents = (s == 0) ? -half : +half;
@@ -175,7 +174,6 @@ bool PianoScale::fillCourseParams (int midiNote,
 
         p.detuneRatio = std::pow (2.0, cents / 1200.0);
 
-        // Bensa-style provisional loss (order-of-magnitude). Not fitted.
         const double f0Approx = 440.0 * std::pow (2.0, (midiNote - 69) / 12.0);
         p.sigma0 = 0.0044 * f0Approx - 0.04;
         if (p.sigma0 < 0.05) p.sigma0 = 0.05;

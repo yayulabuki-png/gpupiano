@@ -37,8 +37,8 @@ struct HammerFeltParams
  *   y(x,t) = Σ_n q_n(t) sin(n π x / L) + b(t) * (x / L)
  * Agraffe end fixed (x=0), bridge end at x=L has coordinate b(t).
  *
- * PROVISIONAL: explicit staggered integration; energy balance is diagnostic only.
- * Stulov felt is rate-dependent exponential memory approximation, not full hereditary integral.
+ * PROVISIONAL: symplectic Euler; energy balance is diagnostic only.
+ * Stulov felt is rate-dependent exponential memory approximation.
  * Bridge admittance is a simple mass-spring, not measured.
  */
 class CoupledPianoCourse
@@ -54,7 +54,6 @@ public:
                   int numStrings,
                   const HammerFeltParams& hammer);
 
-    /** Optional shared board (one-way force feed for now). */
     void attachSoundboard (Soundboard* board, double normalizedKeyPosition);
 
     void reset();
@@ -83,7 +82,8 @@ private:
         double v     { 0.0 };
         double sigma { 0.0 };
         double shapeAtContact { 0.0 };
-        double crossBridge    { 0.0 }; // μ L (-1)^{n+1} / (n π)
+        double shapeAtBridge  { 0.0 }; // sin(nπ · 0.99)
+        double crossBridge    { 0.0 };
     };
 
     struct StringState
@@ -105,12 +105,11 @@ private:
     double hammerVel_ { 0.0 };
     double feltZ_     { 0.0 };
 
-    // Shared moving bridge coordinate b(t)
     double bridgePos_ { 0.0 };
     double bridgeVel_ { 0.0 };
-    double bridgeMass_  { 0.12 };   // PROVISIONAL kg
-    double bridgeOmega_ { 2.0 * 3.141592653589793 * 80.0 }; // PROVISIONAL
-    double bridgeSigma_ { 0.65 };   // PROVISIONAL
+    double bridgeMass_  { 0.12 };
+    double bridgeOmega_ { 2.0 * 3.141592653589793 * 80.0 };
+    double bridgeSigma_ { 0.65 };
 
     Soundboard* board_ { nullptr };
     double keyPosition_ { 0.5 };

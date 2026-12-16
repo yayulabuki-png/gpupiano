@@ -1,6 +1,5 @@
 /**
  * Offline single-note diagnostic.
- * Course → attachSoundboard → radiation proxy WAV.
  * NOT calibrated. NOT listening-approved.
  */
 
@@ -56,6 +55,7 @@ int main (int argc, char** argv)
 
     HammerFeltParams hammer;
     hammer.massKg = PianoScale::hammerMassKg (midi);
+    hammer.contactPositionRatio = PianoScale::contactPositionRatio (midi);
 
     CoupledPianoCourse course;
     if (! course.prepare (sr, strings, n, hammer))
@@ -90,8 +90,9 @@ int main (int argc, char** argv)
         peakBridge = std::max (peakBridge, std::abs (course.bridgeDisplacement()));
     }
 
-    std::cout << "MIDI " << midi << " vel " << vel
+    std::cout << "MIDI " << midi
               << " hammerMass " << hammer.massKg
+              << " contactRatio " << hammer.contactPositionRatio
               << " peakF " << course.peakHammerForceNewtons()
               << " proxyPeak " << peak
               << " rms " << std::sqrt (sumSq / std::max (1, total))

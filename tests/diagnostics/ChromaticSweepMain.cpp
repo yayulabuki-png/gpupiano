@@ -5,6 +5,7 @@
 
 #include "physics/PianoEngine.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
@@ -65,7 +66,6 @@ int main()
             out.push_back (static_cast<float> (x));
             globalPeak = std::max (globalPeak, std::abs (x));
         }
-        // drain residual briefly
         for (int i = 0; i < static_cast<int>(0.05 * sr); ++i)
             eng.renderNextSample();
     }

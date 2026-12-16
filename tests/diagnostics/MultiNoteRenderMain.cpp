@@ -5,6 +5,7 @@
 
 #include "physics/PianoEngine.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
@@ -52,8 +53,6 @@ int main()
         return 1;
     }
 
-    // Simple C-major arpeggio + chord
-    // t=0.0 C4, t=0.3 E4, t=0.6 G4, t=0.9 C5, hold, release at 2.0s
     struct Event { int sample; int midi; float vel; bool on; };
     const Event events[] = {
         { 0,           60, 0.8f, true  },

@@ -7,6 +7,7 @@
 #include "physics/PianoScale.h"
 #include "physics/Soundboard.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <fstream>

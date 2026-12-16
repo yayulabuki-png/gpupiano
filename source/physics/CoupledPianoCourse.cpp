@@ -176,7 +176,7 @@ void CoupledPianoCourse::renderNextSample()
 
     for (int step = 0; step < internalSubsteps_; ++step)
     {
-        // Contact position includes the linear bridge contribution b * (x_c / L)
+        // --- 1. Contact kinematics from current positions ---
         const double xcRatio = hammerParams_.contactPositionRatio;
         double yContact = bridgePos_ * xcRatio;
         for (int s = 0; s < numStrings_; ++s)
@@ -194,14 +194,9 @@ void CoupledPianoCourse::renderNextSample()
         if (Fcontact > 0.0) anyContact = true;
         peakHammerForce_ = std::max (peakHammerForce_, Fcontact);
 
-        // Hammer free motion under contact force
-        hammerVel_ += (-Fcontact / hammerParams_.massKg) * h;
-        hammerPos_ += hammerVel_ * h;
-
-        // Distribute contact force across strings (shared unilateral hammer)
         const double forcePerString = Fcontact / std::max (1, numStrings_);
 
-        // Modal update + accumulate modal contribution to bridge force
+        // --- 2. Accumulate bridge force from current modal positions ---
         double FbridgeFromModes = 0.0;
         double sumTensionSlope = 0.0;
 
@@ -214,30 +209,36 @@ void CoupledPianoCourse::renderNextSample()
 
             for (int m = 0; m < st.numModes; ++m)
             {
+                const auto& mode = st.modes[static_cast<size_t>(m)];
+                // PROVISIONAL modal residue scale
+                FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q * 0.025;
+            }
+            if (L > 1e-9)
+                sumTensionSlope += T / (L * L);
+        }
+        FbridgeFromModes += sumTensionSlope * bridgePos_;
+        bridgeForceAcc += FbridgeFromModes;
+
+        // --- 3. Symplectic Euler: update all velocities from current forces ---
+        // Hammer
+        hammerVel_ += (-Fcontact / hammerParams_.massKg) * h;
+
+        // Modes
+        for (int s = 0; s < numStrings_; ++s)
+        {
+            auto& st = strings_[static_cast<size_t>(s)];
+            for (int m = 0; m < st.numModes; ++m)
+            {
                 auto& mode = st.modes[static_cast<size_t>(m)];
                 const double fModal = forcePerString * mode.shapeAtContact;
                 const double acc = fModal / mode.mass
                                  - mode.sigma * mode.v
                                  - mode.omega * mode.omega * mode.q;
                 mode.v += acc * h;
-                mode.q += mode.v * h;
-
-                // PROVISIONAL modal residue scale for bridge drive
-                // (full variational force projection is future work)
-                FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q * 0.025;
             }
-
-            // Linear slope tension contribution per string (shared bridge)
-            if (L > 1e-9)
-                sumTensionSlope += T / (L * L);
         }
 
-        // Shared linear restoring from all strings on the common bridge coordinate
-        FbridgeFromModes += sumTensionSlope * bridgePos_;
-
-        bridgeForceAcc += FbridgeFromModes;
-
-        // Shared bridge oscillator (PROVISIONAL mass-spring admittance)
+        // Bridge
         const double bSigma = hammerParams_.enableFeltDissipation ? bridgeSigma_ : 0.0;
         double meff = bridgeMass_;
         for (int s = 0; s < numStrings_; ++s)
@@ -249,7 +250,17 @@ void CoupledPianoCourse::renderNextSample()
                                - bSigma * bridgeVel_
                                - bridgeOmega_ * bridgeOmega_ * bridgePos_;
         bridgeVel_ += bridgeAcc * h;
+
+        // --- 4. Update positions from new velocities ---
+        hammerPos_ += hammerVel_ * h;
         bridgePos_ += bridgeVel_ * h;
+
+        for (int s = 0; s < numStrings_; ++s)
+        {
+            auto& st = strings_[static_cast<size_t>(s)];
+            for (int m = 0; m < st.numModes; ++m)
+                st.modes[static_cast<size_t>(m)].q += st.modes[static_cast<size_t>(m)].v * h;
+        }
 
         if (releasing_)
         {

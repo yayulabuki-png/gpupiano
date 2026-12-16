@@ -32,6 +32,9 @@ public:
     static double hammerMassKg (int midiNote) noexcept;
     static double contactPositionRatio (int midiNote) noexcept;
 
+    /** Register-dependent Stulov felt defaults (PROVISIONAL). */
+    static void fillHammerParams (int midiNote, HammerFeltParams& out) noexcept;
+
     static constexpr double kSteelYoungModulus = 200e9;
 
 private:

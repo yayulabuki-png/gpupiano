@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace gpupiano {
+namespace bpbp1 {
 
 bool PianoEngine::prepare (double sampleRateHz, int numVoices)
 {
@@ -166,4 +166,4 @@ double PianoEngine::totalStoredEnergy() const noexcept
     return E;
 }
 
-} // namespace gpupiano
+} // namespace bpbp1

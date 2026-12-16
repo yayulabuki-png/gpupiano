@@ -1,7 +1,7 @@
 #include "physics/Soundboard.h"
 #include <algorithm>
 
-namespace gpupiano {
+namespace bpbp1 {
 
 namespace {
 constexpr double kPi = 3.14159265358979323846;
@@ -89,7 +89,6 @@ void Soundboard::renderNextSample()
         rad += m.v * m.radiationWeight;
     }
 
-    // PROVISIONAL diagnostic scale – NOT calibrated sound pressure
     const double scaled = rad * 0.5;
     const double out = scaled - hpState_;
     hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
@@ -115,4 +114,4 @@ double Soundboard::modeFrequencyHz (int i) const noexcept
     return modes_[static_cast<size_t>(i)].omega / (2.0 * kPi);
 }
 
-} // namespace gpupiano
+} // namespace bpbp1

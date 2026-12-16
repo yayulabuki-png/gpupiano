@@ -62,6 +62,7 @@ public:
     bool   isActive() const noexcept { return active_; }
     int    contactSampleCount() const noexcept { return contactSamples_; }
     double cumulativeBridgeWork() const noexcept { return cumBridgeWork_; }
+    double cumulativeHammerWork() const noexcept { return cumHammerWork_; }
     double peakStoredEnergy() const noexcept { return peakEnergy_; }
 
 private:
@@ -112,8 +113,10 @@ private:
     bool   active_               { false };
     bool   releasing_            { false };
     double cumBridgeWork_        { 0.0 };
+    double cumHammerWork_        { 0.0 };
     double peakEnergy_           { 0.0 };
     double prevBridgePos_        { 0.0 };
+    double prevHammerPos_        { 0.0 };
 
     void rebuildModes();
     double computeContactForce (double compression, double h);

@@ -21,11 +21,14 @@ struct StringPhysicalParams
 struct HammerFeltParams
 {
     double massKg                { 0.009 };
-    double f0Newtons             { 1.5e4 };
+    // Stulov-style instantaneous stiffness. With compression in metres and p≈2.8,
+    // F0 must be O(1e9–1e11) to produce peak forces of hundreds of newtons.
+    // PROVISIONAL – not fitted to a specific hammer.
+    double f0Newtons             { 8.0e9 };
     double exponentP             { 2.8 };
     double epsilon               { 0.95 };
     double tauSeconds            { 5.0e-6 };
-    double maxForceNewtons       { 5000.0 };
+    double maxForceNewtons       { 8000.0 };
     double contactPositionRatio  { 0.12 };
     bool   enableFeltDissipation { true };
 };
@@ -35,7 +38,6 @@ struct HammerFeltParams
  *
  * Displacement on each string:
  *   y(x,t) = Σ_n q_n(t) sin(n π x / L) + b(t) * (x / L)
- * Agraffe end fixed (x=0), bridge end at x=L has coordinate b(t).
  *
  * PROVISIONAL: symplectic Euler; energy balance is diagnostic only.
  * Stulov felt is rate-dependent exponential memory approximation.
@@ -82,7 +84,7 @@ private:
         double v     { 0.0 };
         double sigma { 0.0 };
         double shapeAtContact { 0.0 };
-        double shapeAtBridge  { 0.0 }; // sin(nπ · 0.99)
+        double shapeAtBridge  { 0.0 };
         double crossBridge    { 0.0 };
     };
 
@@ -107,9 +109,9 @@ private:
 
     double bridgePos_ { 0.0 };
     double bridgeVel_ { 0.0 };
-    double bridgeMass_  { 0.12 };
-    double bridgeOmega_ { 2.0 * 3.141592653589793 * 80.0 };
-    double bridgeSigma_ { 0.65 };
+    double bridgeMass_  { 0.08 };   // PROVISIONAL kg
+    double bridgeOmega_ { 2.0 * 3.141592653589793 * 90.0 };
+    double bridgeSigma_ { 0.8 };
 
     Soundboard* board_ { nullptr };
     double keyPosition_ { 0.5 };

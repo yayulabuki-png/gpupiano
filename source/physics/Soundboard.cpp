@@ -16,7 +16,6 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
     dt_ = 1.0 / sampleRateHz;
     nModes_ = std::clamp (numModes, 1, kMaxModes);
 
-    // ~5 Hz high-pass for numerical DC only (not musical EQ)
     const double fc = 5.0;
     hpCoeff_ = std::exp (-2.0 * kPi * fc / sampleRateHz);
 
@@ -31,9 +30,9 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
     {
         auto& m = modes_[static_cast<size_t>(i)];
         m.omega = 2.0 * kPi * baseFreqs[i];
-        m.mass  = 0.4 + 0.05 * i;
-        m.sigma = (i == 0) ? 20.0 : 8.0;
-        m.baseResidue = 1.0 / (1.0 + 0.08 * i);
+        m.mass  = 0.25 + 0.03 * i;
+        m.sigma = (i == 0) ? 25.0 : 10.0;
+        m.baseResidue = 1.0 / (1.0 + 0.06 * i);
 
         const double f = baseFreqs[i];
         if (f < 80.0)
@@ -80,7 +79,7 @@ void Soundboard::renderNextSample()
     for (int i = 0; i < nModes_; ++i)
     {
         auto& m = modes_[static_cast<size_t>(i)];
-        const double spatial = 0.6 + 0.4 * std::sin (kPi * (i + 1) * pos);
+        const double spatial = 0.55 + 0.45 * std::sin (kPi * (i + 1) * pos);
         const double residue = m.baseResidue * spatial;
         const double acc = (F * residue / m.mass)
                          - m.sigma * m.v
@@ -90,9 +89,8 @@ void Soundboard::renderNextSample()
         rad += m.v * m.radiationWeight;
     }
 
-    const double scaled = rad * 0.001;
-    // One-pole DC block: y[n] = x[n] - x[n-1] + coeff * y[n-1]
-    // Implemented as: out = scaled - hpState_; hpState_ = scaled - (1-coeff)*out ... simpler form:
+    // Larger provisional scale so diagnostic WAV is audible (still NOT Pa)
+    const double scaled = rad * 0.05;
     const double out = scaled - hpState_;
     hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
     lastRadiation_ = out;

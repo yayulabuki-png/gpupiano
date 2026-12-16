@@ -49,9 +49,9 @@ bool CoupledPianoCourse::prepare (double sampleRateHz,
     if (maxF > 0.0)
     {
         const double samplesPerCycle = sampleRateHz / maxF;
-        if (samplesPerCycle < 8.0)
-            internalSubsteps_ = static_cast<int> (std::ceil (8.0 / samplesPerCycle));
-        internalSubsteps_ = std::clamp (internalSubsteps_, 1, 24);
+        if (samplesPerCycle < 10.0)
+            internalSubsteps_ = static_cast<int> (std::ceil (10.0 / samplesPerCycle));
+        internalSubsteps_ = std::clamp (internalSubsteps_, 1, 32);
     }
 
     reset();
@@ -190,6 +190,8 @@ void CoupledPianoCourse::renderNextSample()
 
         const double forcePerString = Fcontact / std::max (1, numStrings_);
 
+        // Bridge force: modal end tension residue + linear slope
+        // Residue scale chosen so bridge sees O(1–100) N for typical impacts (PROVISIONAL)
         double FbridgeFromModes = 0.0;
         double sumTensionSlope = 0.0;
 
@@ -204,7 +206,7 @@ void CoupledPianoCourse::renderNextSample()
             {
                 const auto& mode = st.modes[static_cast<size_t>(m)];
                 FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q
-                                  * mode.shapeAtBridge * 0.04;
+                                  * mode.shapeAtBridge * 0.15;
             }
             if (L > 1e-9)
                 sumTensionSlope += T / (L * L);
@@ -212,7 +214,7 @@ void CoupledPianoCourse::renderNextSample()
         FbridgeFromModes += sumTensionSlope * bridgePos_;
         bridgeForceAcc += FbridgeFromModes;
 
-        // Symplectic Euler velocities
+        // Symplectic Euler: velocities
         hammerVel_ += (-Fcontact / hammerParams_.massKg) * h;
 
         for (int s = 0; s < numStrings_; ++s)
@@ -251,8 +253,6 @@ void CoupledPianoCourse::renderNextSample()
                 st.modes[static_cast<size_t>(m)].q += st.modes[static_cast<size_t>(m)].v * h;
         }
 
-        // Frequency-dependent damper (noteOff): extra loss ∝ ω
-        // PROVISIONAL coefficient – not measured damper felt model
         if (releasing_)
         {
             for (int s = 0; s < numStrings_; ++s)
@@ -261,7 +261,7 @@ void CoupledPianoCourse::renderNextSample()
                 for (int m = 0; m < st.numModes; ++m)
                 {
                     auto& mode = st.modes[static_cast<size_t>(m)];
-                    const double extra = 8.0 + 0.002 * mode.omega; // 1/s
+                    const double extra = 15.0 + 0.004 * mode.omega;
                     mode.v *= std::exp (-extra * h);
                 }
             }
@@ -275,7 +275,7 @@ void CoupledPianoCourse::renderNextSample()
     if (board_ != nullptr)
         board_->addForce (lastBridgeDriveForce_, keyPosition_);
 
-    if (releasing_ && storedEnergyJoules() < 1e-13)
+    if (releasing_ && storedEnergyJoules() < 1e-12)
         active_ = false;
 }
 

@@ -18,9 +18,9 @@ jobs:
       - name: Configure
         run: |
           cmake -B build -G "Visual Studio 17 2022" -A x64 `
-            -DGPUPIANO_BUILD_TESTS=ON `
-            -DGPUPIANO_BUILD_STANDALONE=OFF `
-            -DGPUPIANO_BUILD_VST3=OFF
+            -DBPBP1_BUILD_TESTS=ON `
+            -DBPBP1_BUILD_STANDALONE=OFF `
+            -DBPBP1_BUILD_VST3=OFF
 
       - name: Build
         run: cmake --build build --config Release --parallel
@@ -33,12 +33,12 @@ jobs:
       - name: Direct diagnostics
         run: |
           cd build
-          .\Release\gpupiano_gate_a_tests.exe
-          .\Release\gpupiano_moving_bridge_tests.exe
-          .\Release\gpupiano_engine_tests.exe
-          .\Release\gpupiano_offline_render.exe 69 2.0 1.0
-          .\Release\gpupiano_multinote_render.exe
-          .\Release\gpupiano_chromatic_sweep.exe
+          .\Release\bpbp1_gate_a_tests.exe
+          .\Release\bpbp1_moving_bridge_tests.exe
+          .\Release\bpbp1_engine_tests.exe
+          .\Release\bpbp1_offline_render.exe 69 2.0 1.0
+          .\Release\bpbp1_multinote_render.exe
+          .\Release\bpbp1_chromatic_sweep.exe
 
       - name: Upload artifacts
         if: always()

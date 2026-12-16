@@ -111,8 +111,7 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
         return;
 
     HammerFeltParams hammer;
-    hammer.massKg = PianoScale::hammerMassKg (midiNote);
-    hammer.contactPositionRatio = PianoScale::contactPositionRatio (midiNote);
+    PianoScale::fillHammerParams (midiNote, hammer);
 
     // Rebuild modal bank only when this voice switches key (RT-friendly for repeats)
     if (voice.preparedMidi != midiNote)

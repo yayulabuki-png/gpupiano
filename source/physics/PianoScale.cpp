@@ -144,4 +144,24 @@ bool PianoScale::fillCourseParams (int midiNote,
     return true;
 }
 
+void PianoScale::fillHammerParams (int midiNote, HammerFeltParams& out) noexcept
+{
+    // Start from structural defaults, then scale by register.
+    out = HammerFeltParams {};
+    out.massKg = hammerMassKg (midiNote);
+    out.contactPositionRatio = contactPositionRatio (midiNote);
+
+    // t: 0 = A0, 1 = C8
+    const double t = (midiNote - kLowestMidi)
+                   / static_cast<double> (kHighestMidi - kLowestMidi);
+
+    // Mild register tilt only — treble stays numerically stable (PROVISIONAL)
+    out.f0Newtons = 6.5e12 * (1.0 + 0.15 * t);  // ~6.5e12 .. ~7.5e12
+    out.exponentP = 2.35 - 0.12 * t;            // ~2.35 .. ~2.23
+    out.epsilon   = 0.70;
+    out.tauSeconds = 1.2e-5;
+    out.maxForceNewtons = 8000.0;
+    out.enableFeltDissipation = true;
+}
+
 } // namespace bpbp1

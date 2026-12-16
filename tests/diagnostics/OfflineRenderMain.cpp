@@ -15,7 +15,7 @@
 #include <vector>
 #include <string>
 
-using namespace gpupiano;
+using namespace bpbp1;
 
 static void writeWav16 (const std::string& path, const std::vector<float>& samples, int sampleRate)
 {

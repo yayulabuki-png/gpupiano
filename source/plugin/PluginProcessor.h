@@ -1,6 +1,6 @@
 #pragma once
 
-// JUCE AudioProcessor skeleton for GPUPiano.
+// JUCE AudioProcessor skeleton for bpbp1.
 // Only compiles when libs/JUCE is present.
 // Project verdict remains FAILED until Gate F.
 
@@ -9,13 +9,13 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "physics/PianoEngine.h"
 
-namespace gpupiano {
+namespace bpbp1 {
 
-class GpuPianoAudioProcessor : public juce::AudioProcessor
+class bpbp1AudioProcessor : public juce::AudioProcessor
 {
 public:
-    GpuPianoAudioProcessor();
-    ~GpuPianoAudioProcessor() override = default;
+    bpbp1AudioProcessor();
+    ~bpbp1AudioProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -24,7 +24,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "GPUPiano"; }
+    const juce::String getName() const override { return "bpbp1"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
@@ -43,9 +43,9 @@ private:
     PianoEngine engine_;
     bool prepared_ { false };
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GpuPianoAudioProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (bpbp1AudioProcessor)
 };
 
-} // namespace gpupiano
+} // namespace bpbp1
 
 #endif

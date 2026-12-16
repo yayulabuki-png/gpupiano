@@ -2,26 +2,26 @@
 
 #include "plugin/PluginProcessor.h"
 
-namespace gpupiano {
+namespace bpbp1 {
 
-GpuPianoAudioProcessor::GpuPianoAudioProcessor()
+bpbp1AudioProcessor::bpbp1AudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
 {
 }
 
-void GpuPianoAudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*/)
+void bpbp1AudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*/)
 {
     prepared_ = engine_.prepare (sampleRate, 12);
 }
 
-void GpuPianoAudioProcessor::releaseResources()
+void bpbp1AudioProcessor::releaseResources()
 {
     engine_.reset();
     prepared_ = false;
 }
 
-void GpuPianoAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
+void bpbp1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
                                            juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -52,17 +52,16 @@ void GpuPianoAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     }
 }
 
-juce::AudioProcessorEditor* GpuPianoAudioProcessor::createEditor()
+juce::AudioProcessorEditor* bpbp1AudioProcessor::createEditor()
 {
     return new juce::GenericAudioProcessorEditor (*this);
 }
 
-} // namespace gpupiano
+} // namespace bpbp1
 
-// JUCE factory
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new gpupiano::GpuPianoAudioProcessor();
+    return new bpbp1::bpbp1AudioProcessor();
 }
 
 #endif

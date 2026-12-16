@@ -39,9 +39,10 @@ private:
     struct Voice
     {
         CoupledPianoCourse course;
-        int  midiNote   { -1 };
-        bool active     { false };
-        int  ageSamples { 0 };
+        int  midiNote      { -1 };
+        int  preparedMidi  { -1 }; // last scale/modes built for this voice
+        bool active        { false };
+        int  ageSamples    { 0 };
     };
 
     double sampleRate_ { 48000.0 };

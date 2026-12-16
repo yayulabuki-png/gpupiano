@@ -108,7 +108,7 @@ int main()
         }
         const double range = (e0 > 1e-12) ? (eMax - eMin) / e0 : 0.0;
         std::cout << "lossless energy relative range (after contact) = " << range << "\n";
-        EXPECT_TRUE (range < 2.0);
+        EXPECT_TRUE (range < 0.5); // tighter Gate C probe
     }
 
     {

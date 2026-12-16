@@ -30,6 +30,7 @@ bool PianoEngine::prepare (double sampleRateHz, int numVoices)
             return false;
         voice.course.attachSoundboard (&board_, 0.5);
         voice.midiNote = -1;
+        voice.preparedMidi = -1;
         voice.active   = false;
         voice.ageSamples = 0;
     }
@@ -48,6 +49,7 @@ void PianoEngine::reset()
     {
         (*voices_)[static_cast<size_t>(v)].course.reset();
         (*voices_)[static_cast<size_t>(v)].midiNote = -1;
+        (*voices_)[static_cast<size_t>(v)].preparedMidi = -1;
         (*voices_)[static_cast<size_t>(v)].active = false;
         (*voices_)[static_cast<size_t>(v)].ageSamples = 0;
     }
@@ -112,12 +114,16 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
     hammer.massKg = PianoScale::hammerMassKg (midiNote);
     hammer.contactPositionRatio = PianoScale::contactPositionRatio (midiNote);
 
-    if (! voice.course.prepare (sampleRate_, strings, n, hammer))
-        return;
-
-    const double keyPos = (midiNote - PianoScale::kLowestMidi)
-                        / static_cast<double> (PianoScale::kHighestMidi - PianoScale::kLowestMidi);
-    voice.course.attachSoundboard (&board_, keyPos);
+    // Rebuild modal bank only when this voice switches key (RT-friendly for repeats)
+    if (voice.preparedMidi != midiNote)
+    {
+        if (! voice.course.prepare (sampleRate_, strings, n, hammer))
+            return;
+        voice.preparedMidi = midiNote;
+        const double keyPos = (midiNote - PianoScale::kLowestMidi)
+                            / static_cast<double> (PianoScale::kHighestMidi - PianoScale::kLowestMidi);
+        voice.course.attachSoundboard (&board_, keyPos);
+    }
 
     // Piano hammer speeds ~0.5 m/s (pp) to ~4 m/s (fff); map MIDI velocity 0..1
     const double u = std::clamp (static_cast<double>(velocity01), 0.0, 1.0);

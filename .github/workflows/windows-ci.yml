@@ -35,6 +35,7 @@ jobs:
           cd build
           .\Release\gpupiano_gate_a_tests.exe
           .\Release\gpupiano_moving_bridge_tests.exe
+          .\Release\gpupiano_engine_tests.exe
           .\Release\gpupiano_offline_render.exe 69 2.0 1.0
           .\Release\gpupiano_multinote_render.exe
 

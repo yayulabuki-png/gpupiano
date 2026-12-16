@@ -52,6 +52,12 @@ if(GPUPIANO_BUILD_TESTS)
     target_link_libraries(gpupiano_moving_bridge_tests PRIVATE gpupiano_physics)
     add_test(NAME MovingBridgeString COMMAND gpupiano_moving_bridge_tests)
 
+    add_executable(gpupiano_engine_tests
+        tests/physics/PianoEngineTests.cpp
+    )
+    target_link_libraries(gpupiano_engine_tests PRIVATE gpupiano_physics)
+    add_test(NAME PianoEngine COMMAND gpupiano_engine_tests)
+
     add_executable(gpupiano_offline_render
         tests/diagnostics/OfflineRenderMain.cpp
     )

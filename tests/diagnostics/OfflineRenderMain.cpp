@@ -1,11 +1,12 @@
 /**
- * Offline single-note diagnostic renderer.
- * Writes a minimal 16-bit mono WAV of bridge-drive proxy (NOT calibrated pressure).
- * For engineering inspection only. NOT a listening release.
+ * Offline single-note diagnostic.
+ * Course → bridge drive → provisional soundboard → radiation proxy WAV.
+ * NOT calibrated pressure. NOT approved for listening.
  */
 
 #include "physics/CoupledPianoCourse.h"
 #include "physics/PianoScale.h"
+#include "physics/Soundboard.h"
 
 #include <cmath>
 #include <cstdint>
@@ -29,13 +30,13 @@ static void writeWav16 (const std::string& path, const std::vector<float>& sampl
     f.write ("RIFF", 4);
     w32 (36 + dataBytes);
     f.write ("WAVEfmt ", 8);
-    w32 (16);       // PCM chunk size
-    w16 (1);        // PCM
-    w16 (1);        // mono
+    w32 (16);
+    w16 (1);
+    w16 (1);
     w32 (sampleRate);
     w32 (sampleRate * 2);
-    w16 (2);        // block align
-    w16 (16);       // bits
+    w16 (2);
+    w16 (16);
     f.write ("data", 4);
     w32 (dataBytes);
     for (float x : samples)
@@ -64,10 +65,11 @@ int main (int argc, char** argv)
     HammerFeltParams hammer;
     CoupledPianoCourse course;
     if (! course.prepare (sr, strings, n, hammer))
-    {
-        std::cerr << "prepare failed\n";
         return 1;
-    }
+
+    Soundboard board;
+    if (! board.prepare (sr, 16))
+        return 1;
 
     course.noteOn (vel);
 
@@ -76,27 +78,31 @@ int main (int argc, char** argv)
     double peak = 0.0;
     double sumSq = 0.0;
 
+    const double keyPos = (midi - 21) / 87.0;
+
     for (int i = 0; i < total; ++i)
     {
-        if (i == static_cast<int> (0.8 * sr))
+        if (i == static_cast<int> (0.7 * sr))
             course.noteOff();
 
         course.renderNextSample();
-        // Diagnostic proxy only — NOT acoustic pressure
-        const double x = course.bridgeDriveForceNewtons() * 0.02;
+        board.addForce (course.bridgeDriveForceNewtons(), keyPos);
+        board.renderNextSample();
+
+        const double x = board.radiationProxy();
         out[static_cast<size_t> (i)] = static_cast<float> (x);
         peak = std::max (peak, std::abs (x));
         sumSq += x * x;
     }
 
-    const double rms = std::sqrt (sumSq / total);
-    std::cout << "MIDI " << midi << " vel " << vel << "s " << seconds << "\n";
-    std::cout << "peakForce " << course.peakHammerForceNewtons() << " N\n";
-    std::cout << "proxy peak " << peak << "  rms " << rms << "\n";
-    std::cout << "contact samples " << course.contactSampleCount() << "\n";
-    std::cout << "final energy " << course.storedEnergyJoules() << " J\n";
+    const double rms = std::sqrt (sumSq / std::max (1, total));
+    std::cout << "MIDI " << midi << " vel " << vel << "\n";
+    std::cout << "peakHammerF " << course.peakHammerForceNewtons() << " N\n";
+    std::cout << "proxy peak " << peak << " rms " << rms << "\n";
+    std::cout << "contactSamples " << course.contactSampleCount() << "\n";
+    std::cout << "courseE " << course.storedEnergyJoules()
+              << " boardE " << board.storedEnergy() << "\n";
 
-    // Normalize diagnostic waveform to ~-6 dBFS for inspection convenience
     if (peak > 1e-12)
     {
         const float g = 0.5f / static_cast<float> (peak);
@@ -105,6 +111,6 @@ int main (int argc, char** argv)
 
     const std::string path = "diag_midi" + std::to_string (midi) + ".wav";
     writeWav16 (path, out, sr);
-    std::cout << "wrote " << path << " (diagnostic proxy only, NOT approved for listening)\n";
+    std::cout << "wrote " << path << " (proxy only, NOT listening-approved)\n";
     return 0;
 }

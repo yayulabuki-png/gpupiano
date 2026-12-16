@@ -7,16 +7,8 @@
 #include <array>
 #include <cstdint>
 
-namespace gpupiano {
+namespace bpbp1 {
 
-/**
- * Multi-voice piano engine (diagnostic / offline path).
- *
- * Pre-allocates a fixed pool of CoupledPianoCourse voices and one shared
- * Soundboard. Designed for real-time safety: no allocation in render.
- *
- * PROVISIONAL. Not a JUCE AudioProcessor. Project remains FAILED.
- */
 class PianoEngine
 {
 public:
@@ -25,12 +17,9 @@ public:
     bool prepare (double sampleRateHz, int numVoices = 12);
     void reset();
 
-    /** MIDI note-on. Velocity in [0,1] is mapped to hammer speed (m/s). */
     void noteOn (int midiNote, float velocity01);
-
     void noteOff (int midiNote);
 
-    /** Advance one sample; returns radiation proxy (NOT calibrated Pa). */
     double renderNextSample();
 
     int    activeVoiceCount() const noexcept;
@@ -56,4 +45,4 @@ private:
     int findVoiceByMidi (int midiNote) const noexcept;
 };
 
-} // namespace gpupiano
+} // namespace bpbp1

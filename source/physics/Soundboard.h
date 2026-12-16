@@ -3,12 +3,8 @@
 #include <array>
 #include <cmath>
 
-namespace gpupiano {
+namespace bpbp1 {
 
-/**
- * Shared reduced soundboard modal bank (PROVISIONAL).
- * Modal frequencies / masses / radiation weights are NOT measured.
- */
 class Soundboard
 {
 public:
@@ -44,8 +40,8 @@ private:
     double pendingForce_ { 0.0 };
     double pendingPos_ { 0.5 };
     double lastRadiation_ { 0.0 };
-    double hpState_ { 0.0 }; // one-pole AC couple state
+    double hpState_ { 0.0 };
     double hpCoeff_ { 0.995 };
 };
 
-} // namespace gpupiano
+} // namespace bpbp1

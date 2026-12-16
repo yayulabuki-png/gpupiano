@@ -4,7 +4,7 @@
 #include <array>
 #include <cstdint>
 
-namespace gpupiano {
+namespace bpbp1 {
 
 struct ScaleEntry
 {
@@ -29,10 +29,7 @@ public:
                                   std::array<StringPhysicalParams, CoupledPianoCourse::kMaxStrings>& outStrings,
                                   int& outNumStrings) noexcept;
 
-    /** PROVISIONAL register-dependent hammer mass (kg). */
     static double hammerMassKg (int midiNote) noexcept;
-
-    /** PROVISIONAL contact position ratio (fraction of speaking length from agraffe). */
     static double contactPositionRatio (int midiNote) noexcept;
 
     static constexpr double kSteelYoungModulus = 200e9;
@@ -42,4 +39,4 @@ private:
     static double unisonSpreadCents (int midiNote) noexcept;
 };
 
-} // namespace gpupiano
+} // namespace bpbp1

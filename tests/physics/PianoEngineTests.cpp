@@ -8,7 +8,7 @@
 #include <iostream>
 #include <cstdlib>
 
-using namespace gpupiano;
+using namespace bpbp1;
 
 static int failures = 0;
 #define EXPECT_TRUE(c) do { if (!(c)) { std::cerr << "FAIL " #c << "\n"; ++failures; } } while (0)

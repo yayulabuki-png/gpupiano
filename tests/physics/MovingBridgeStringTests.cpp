@@ -1,6 +1,5 @@
 /**
  * Isolated MovingBridgeString smoke + energy diagnostic.
- * Explicit staggered scheme – energy not proven conserved.
  * Project verdict remains FAILED.
  */
 
@@ -9,7 +8,7 @@
 #include <iostream>
 #include <cstdlib>
 
-using namespace gpupiano;
+using namespace bpbp1;
 
 static int failures = 0;
 #define EXPECT_TRUE(c) do { if (!(c)) { std::cerr << "FAIL " #c << "\n"; ++failures; } } while (0)
@@ -55,7 +54,7 @@ int main()
               << " bridge=" << s.bridgeDisplacement()
               << " energyRelRange=" << range << "\n";
     EXPECT_TRUE (peakE > 0.0);
-    EXPECT_TRUE (range < 2.0); // diagnostic only
+    EXPECT_TRUE (range < 2.0);
 
     std::cout << "failures=" << failures << " (still FAILED project)\n";
     return failures > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

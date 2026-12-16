@@ -190,7 +190,6 @@ void CoupledPianoCourse::renderNextSample()
 
         const double forcePerString = Fcontact / std::max (1, numStrings_);
 
-        // Bridge force from modal end shapes + tension slope
         double FbridgeFromModes = 0.0;
         double sumTensionSlope = 0.0;
 
@@ -204,7 +203,6 @@ void CoupledPianoCourse::renderNextSample()
             for (int m = 0; m < st.numModes; ++m)
             {
                 const auto& mode = st.modes[static_cast<size_t>(m)];
-                // Use bridge-end shape for force residue (PROVISIONAL scale)
                 FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q
                                   * mode.shapeAtBridge * 0.04;
             }
@@ -214,7 +212,7 @@ void CoupledPianoCourse::renderNextSample()
         FbridgeFromModes += sumTensionSlope * bridgePos_;
         bridgeForceAcc += FbridgeFromModes;
 
-        // Symplectic Euler: velocities first
+        // Symplectic Euler velocities
         hammerVel_ += (-Fcontact / hammerParams_.massKg) * h;
 
         for (int s = 0; s < numStrings_; ++s)
@@ -253,13 +251,19 @@ void CoupledPianoCourse::renderNextSample()
                 st.modes[static_cast<size_t>(m)].q += st.modes[static_cast<size_t>(m)].v * h;
         }
 
+        // Frequency-dependent damper (noteOff): extra loss ∝ ω
+        // PROVISIONAL coefficient – not measured damper felt model
         if (releasing_)
         {
             for (int s = 0; s < numStrings_; ++s)
             {
                 auto& st = strings_[static_cast<size_t>(s)];
                 for (int m = 0; m < st.numModes; ++m)
-                    st.modes[static_cast<size_t>(m)].v *= (1.0 - 12.0 * h);
+                {
+                    auto& mode = st.modes[static_cast<size_t>(m)];
+                    const double extra = 8.0 + 0.002 * mode.omega; // 1/s
+                    mode.v *= std::exp (-extra * h);
+                }
             }
         }
     }

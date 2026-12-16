@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace gpupiano {
+namespace bpbp1 {
 
 class Soundboard;
 
@@ -71,7 +71,7 @@ private:
         double v     { 0.0 };
         double sigma { 0.0 };
         double shapeAtContact { 0.0 };
-        double slopeAtBridge  { 0.0 }; // dφ/dx at x=L = (nπ/L)(-1)^n
+        double slopeAtBridge  { 0.0 };
         double crossBridge    { 0.0 };
     };
 
@@ -114,4 +114,4 @@ private:
     double computeContactForce (double compression, double h);
 };
 
-} // namespace gpupiano
+} // namespace bpbp1

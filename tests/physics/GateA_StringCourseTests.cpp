@@ -1,6 +1,6 @@
 /**
  * Gate A / early Gate B / early Gate C regressions.
- * PROVISIONAL scale and parameters. Project verdict remains FAILED.
+ * PROVISIONAL. Project verdict remains FAILED.
  */
 
 #include "physics/CoupledPianoCourse.h"
@@ -10,7 +10,7 @@
 #include <iostream>
 #include <cstdlib>
 
-using namespace gpupiano;
+using namespace bpbp1;
 
 static int failures = 0;
 
@@ -38,7 +38,6 @@ int main()
 
     HammerFeltParams hammer;
 
-    // ---- A4 frequency / inharmonicity ----
     {
         auto course = makeCourse (69, hammer);
         const double f1 = course.modalFrequencyHz (0, 0);
@@ -56,7 +55,6 @@ int main()
         }
     }
 
-    // ---- Note-on energy + contact window + bridge motion ----
     {
         auto course = makeCourse (69, hammer);
         course.noteOn (2.2);
@@ -71,7 +69,6 @@ int main()
             EXPECT_TRUE (std::isfinite (course.storedEnergyJoules()));
             EXPECT_TRUE (std::isfinite (course.hammerForceNewtons()));
             EXPECT_TRUE (std::isfinite (course.bridgeDisplacement()));
-            // Window: first ~10 ms only for contact duration diagnostic
             if (i < 480 && course.hammerForceNewtons() > 1e-6)
                 ++contactInWindow;
         }
@@ -85,7 +82,6 @@ int main()
         EXPECT_TRUE (contactInWindow < 480);
     }
 
-    // ---- Lossless energy bound (dissipation disabled) ----
     {
         HammerFeltParams cons = hammer;
         cons.enableFeltDissipation = false;
@@ -108,11 +104,9 @@ int main()
         }
         const double range = (e0 > 1e-12) ? (eMax - eMin) / e0 : 0.0;
         std::cout << "lossless energy relative range (after contact) = " << range << "\n";
-        // Explicit scheme + non-variational bridge residue → large drift possible
         EXPECT_TRUE (range < 2.0);
     }
 
-    // ---- Gate B: dissipative felt should not exceed conservative energy much ----
     {
         HammerFeltParams lossy = hammer;
         lossy.enableFeltDissipation = true;
@@ -140,7 +134,6 @@ int main()
         EXPECT_TRUE (eLoss <= eCons * 1.25 + 1e-9);
     }
 
-    // ---- Multi-velocity contact force increases ----
     {
         double prevPeak = 0.0;
         for (double vel : { 0.8, 1.5, 2.5 })
@@ -156,7 +149,6 @@ int main()
         }
     }
 
-    // ---- Register smoke ----
     for (int midi : { 21, 36, 48, 60, 69, 84, 96, 108 })
     {
         auto course = makeCourse (midi, hammer);
@@ -168,7 +160,6 @@ int main()
         EXPECT_TRUE (course.numModes(0) >= 4);
     }
 
-    // ---- Invalid indices ----
     {
         auto course = makeCourse (69, hammer);
         EXPECT_NEAR (course.modalFrequencyHz (-1, 0), 0.0, 0.0);

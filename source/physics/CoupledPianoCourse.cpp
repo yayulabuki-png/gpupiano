@@ -127,7 +127,8 @@ void CoupledPianoCourse::reset()
 
 void CoupledPianoCourse::noteOn (double hammerVelocityMetresPerSecond)
 {
-    hammerPos_ = 0.0;
+    // Small approach gap (string at rest ~0); positive direction into string
+    hammerPos_ = -2.0e-4;
     hammerVel_ = std::max (0.0, hammerVelocityMetresPerSecond);
     feltZ_ = 0.0;
     peakHammerForce_ = 0.0;
@@ -178,15 +179,19 @@ void CoupledPianoCourse::renderNextSample()
     for (int step = 0; step < internalSubsteps_; ++step)
     {
         const double xcRatio = hammerParams_.contactPositionRatio;
-        double yContact = bridgePos_ * xcRatio;
+        // Moving-bridge termination + average modal displacement of the course
+        double yModal = 0.0;
         for (int s = 0; s < numStrings_; ++s)
         {
             const auto& st = strings_[static_cast<size_t>(s)];
+            double ys = 0.0;
             for (int m = 0; m < st.numModes; ++m)
-                yContact += st.modes[static_cast<size_t>(m)].q
-                          * st.modes[static_cast<size_t>(m)].shapeAtContact;
+                ys += st.modes[static_cast<size_t>(m)].q
+                    * st.modes[static_cast<size_t>(m)].shapeAtContact;
+            yModal += ys;
         }
-        yContact /= std::max (1, numStrings_);
+        yModal /= std::max (1, numStrings_);
+        const double yContact = bridgePos_ * xcRatio + yModal;
 
         const double compression = hammerPos_ - yContact;
         const double Fcontact = computeContactForce (compression, h);

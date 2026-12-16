@@ -33,8 +33,10 @@ jobs:
           cmake --build build --config Release --parallel --target bpbp1_multinote_render
           cmake --build build --config Release --parallel --target bpbp1_chromatic_sweep
 
-      - name: Build plugin (VST3 + Standalone)
-        run: cmake --build build --config Release --parallel --target bpbp1Plugin
+      - name: Build plugin formats (VST3 + Standalone)
+        run: |
+          cmake --build build --config Release --parallel --target bpbp1Plugin_VST3
+          cmake --build build --config Release --parallel --target bpbp1Plugin_Standalone
 
       - name: CTest
         run: |
@@ -53,9 +55,9 @@ jobs:
       - name: List plugin artefacts
         if: always()
         run: |
-          Get-ChildItem -Recurse build -Filter *.vst3 -ErrorAction SilentlyContinue | Select-Object FullName
-          Get-ChildItem -Recurse build -Filter bpbp1.exe -ErrorAction SilentlyContinue | Select-Object FullName
-          Get-ChildItem -Recurse build\bpbp1Plugin_artefacts -ErrorAction SilentlyContinue | Select-Object FullName
+          Get-ChildItem -Recurse build -Include *.vst3,*.exe,*.dll -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'bpbp1|VST3|Standalone' } |
+            Select-Object FullName, Length
 
       - name: Upload diagnostics
         if: always()
@@ -75,8 +77,5 @@ jobs:
         with:
           name: bpbp1-windows-plugin
           path: |
-            build/bpbp1Plugin_artefacts/Release/VST3/**
-            build/bpbp1Plugin_artefacts/Release/Standalone/**
-            build/**/bpbp1.vst3/**
-            build/**/Standalone/bpbp1.exe
+            build/bpbp1Plugin_artefacts/
           if-no-files-found: warn

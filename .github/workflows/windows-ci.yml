@@ -1,0 +1,42 @@
+name: Windows CI (MSVC)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: windows-2022
+    name: Windows x64 MSVC – physics + Gate A
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure (CMake)
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 `
+            -DGPUPIANO_BUILD_TESTS=ON `
+            -DGPUPIANO_BUILD_STANDALONE=OFF `
+            -DGPUPIANO_BUILD_VST3=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Run Gate A tests
+        run: |
+          cd build
+          ctest -C Release -V --output-on-failure
+          # Also run the executable directly so stdout is visible
+          .\Release\gpupiano_gate_a_tests.exe
+
+      - name: Upload test log (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-a-log
+          path: build/**/*.log
+          if-no-files-found: ignore

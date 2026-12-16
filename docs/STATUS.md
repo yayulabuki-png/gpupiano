@@ -10,24 +10,19 @@ Project and product name: **bpbp1**.
 
 | Premise | Spec |
 |---------|------|
-| Polyphony | **256 voices** (pre-allocated pool) |
-| Sample rate | **44.1 kHz – 384 kHz** (host-selectable) |
-| Bit depth | **16 / 24 / 32 bit** (host/device preference; internal float32/float64) |
-| Real-time | No heap allocation in `renderNextSample` / `processBlock` |
+| Polyphony | **256 voices** (heap-allocated pool) |
+| Sample rate | **44.1 kHz – 384 kHz** |
+| Bit depth | **16 / 24 / 32 bit** (host preference; internal float32/64) |
+| Real-time | No heap allocation in render/processBlock |
 
-## What exists
+## Physics snapshot (PROVISIONAL)
 
-| Item | Status |
-|------|--------|
-| CMake + C++20 physics | Present |
-| CoupledPianoCourse + Stulov felt + moving bridge | PROVISIONAL |
-| PianoScale ET-aligned provisional | Present |
-| Soundboard radiation proxy | PROVISIONAL |
-| PianoEngine 256-voice + SR/bit-depth config | Present |
-| VST3 / Standalone (JUCE) double-precision capable | Present |
-| Gate A | Passing |
-| Gate F listening approval | None |
+- A4 f1 ≈ 439.8 Hz (ET-aligned mensura)
+- peakF ≈ 76–99 N at v≈2.2–2.5 m/s
+- contact ≈ 1.3 ms
+- hammerWork / bridgeWork diagnostics present
+- Windows CI: physics + VST3 + Standalone
 
 ## Absolute rule
 
-CI “passed” is runner telemetry. Project verdict stays **FAILED** until Gate F.
+CI green ≠ listening approval. Verdict stays **FAILED** until Gate F.

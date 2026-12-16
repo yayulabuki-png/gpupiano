@@ -84,7 +84,8 @@ void Soundboard::renderNextSample()
     for (int i = 0; i < nModes_; ++i)
     {
         auto& m = modes_[static_cast<size_t>(i)];
-        const double spatial = 0.55 + 0.45 * std::sin (kPi * (i + 1) * pos);
+        // Position-dependent coupling (PROVISIONAL spatial shape family)
+        const double spatial = 0.50 + 0.50 * std::sin (kPi * (i + 1) * pos);
         const double residue = m.baseResidue * spatial;
         // symplectic Euler: velocity then position
         const double acc = (F * residue / m.mass)
@@ -99,8 +100,8 @@ void Soundboard::renderNextSample()
     const double scaled = rad * 22.0;
     const double out = scaled - hpState_;
     hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
-    // soft clip for diagnostic stability only
-    lastRadiation_ = std::tanh (out * 0.35) / 0.35;
+    // Mild soft limit — not a final limiter / not calibrated SPL
+    lastRadiation_ = std::tanh (out * 0.25) / 0.25;
 }
 
 double Soundboard::storedEnergy() const noexcept

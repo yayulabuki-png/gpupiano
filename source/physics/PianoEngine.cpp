@@ -119,7 +119,9 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
                         / static_cast<double> (PianoScale::kHighestMidi - PianoScale::kLowestMidi);
     voice.course.attachSoundboard (&board_, keyPos);
 
-    const double vel = 0.5 + 3.5 * std::clamp (static_cast<double>(velocity01), 0.0, 1.0);
+    // Piano hammer speeds ~0.5 m/s (pp) to ~4 m/s (fff); map MIDI velocity 0..1
+    const double u = std::clamp (static_cast<double>(velocity01), 0.0, 1.0);
+    const double vel = 0.4 + 3.6 * u * u; // quadratic: more resolution in soft range
     voice.course.noteOn (vel);
     voice.midiNote   = midiNote;
     voice.active     = true;

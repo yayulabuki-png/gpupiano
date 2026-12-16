@@ -201,8 +201,10 @@ void CoupledPianoCourse::renderNextSample()
         // Distribute contact force across strings (shared unilateral hammer)
         const double forcePerString = Fcontact / std::max (1, numStrings_);
 
-        // Modal update (explicit) + accumulate bridge force from tension residue
+        // Modal update + accumulate modal contribution to bridge force
         double FbridgeFromModes = 0.0;
+        double sumTensionSlope = 0.0;
+
         for (int s = 0; s < numStrings_; ++s)
         {
             auto& st = strings_[static_cast<size_t>(s)];
@@ -214,30 +216,29 @@ void CoupledPianoCourse::renderNextSample()
             {
                 auto& mode = st.modes[static_cast<size_t>(m)];
                 const double fModal = forcePerString * mode.shapeAtContact;
-                // Approximate inertial coupling to bridge (cross term treated as external force for now)
-                const double crossForce = mode.crossBridge * (bridgeVel_ * 0.0); // placeholder; full Schur later
-                const double acc = (fModal + crossForce) / mode.mass
+                const double acc = fModal / mode.mass
                                  - mode.sigma * mode.v
                                  - mode.omega * mode.omega * mode.q;
                 mode.v += acc * h;
                 mode.q += mode.v * h;
 
-                // Modal contribution to bridge force ≈ modal stiffness * q * shape residue
-                // + tension slope contribution from the linear term (handled globally below)
-                FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q
-                                  * mode.shapeAtContact * 0.02; // PROVISIONAL residue scale
+                // PROVISIONAL modal residue scale for bridge drive
+                // (full variational force projection is future work)
+                FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q * 0.025;
             }
 
-            // Linear slope tension force on bridge: T * (b / L) / L  (simplified)
+            // Linear slope tension contribution per string (shared bridge)
             if (L > 1e-9)
-                FbridgeFromModes += T * bridgePos_ / (L * L);
+                sumTensionSlope += T / (L * L);
         }
+
+        // Shared linear restoring from all strings on the common bridge coordinate
+        FbridgeFromModes += sumTensionSlope * bridgePos_;
 
         bridgeForceAcc += FbridgeFromModes;
 
         // Shared bridge oscillator (PROVISIONAL mass-spring admittance)
         const double bSigma = hammerParams_.enableFeltDissipation ? bridgeSigma_ : 0.0;
-        // Effective bridge mass includes string endpoint inertia contribution (μL/3 per string, approx)
         double meff = bridgeMass_;
         for (int s = 0; s < numStrings_; ++s)
         {

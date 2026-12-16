@@ -70,6 +70,7 @@ int main (int argc, char** argv)
     const int total = static_cast<int> (seconds * sr);
     std::vector<float> out (static_cast<size_t> (total), 0.0f);
     double peak = 0.0, sumSq = 0.0;
+    double peakE = 0.0, peakBridge = 0.0;
 
     for (int i = 0; i < total; ++i)
     {
@@ -83,13 +84,18 @@ int main (int argc, char** argv)
         out[static_cast<size_t> (i)] = static_cast<float> (x);
         peak = std::max (peak, std::abs (x));
         sumSq += x * x;
+        peakE = std::max (peakE, course.storedEnergyJoules());
+        peakBridge = std::max (peakBridge, std::abs (course.bridgeDisplacement()));
     }
 
     std::cout << "MIDI " << midi << " vel " << vel
               << " peakF " << course.peakHammerForceNewtons()
               << " proxyPeak " << peak
               << " rms " << std::sqrt (sumSq / std::max (1, total))
-              << " contact " << course.contactSampleCount() << "\n";
+              << " contact " << course.contactSampleCount()
+              << " peakE " << peakE
+              << " peakBridge " << peakBridge
+              << " substeps " << course.internalSubsteps() << "\n";
 
     if (peak > 1e-12)
     {

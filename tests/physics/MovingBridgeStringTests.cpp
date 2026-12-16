@@ -1,6 +1,6 @@
 /**
- * Isolated MovingBridgeString smoke test.
- * Not production. Energy scheme is explicit staggered – not yet proven.
+ * Isolated MovingBridgeString smoke + energy diagnostic.
+ * Explicit staggered scheme – energy not proven conserved.
  * Project verdict remains FAILED.
  */
 
@@ -33,18 +33,29 @@ int main()
     EXPECT_TRUE (f1 > 0.0);
 
     double peakE = 0.0;
+    double eAfterContact = 0.0;
+    double eMax = 0.0, eMin = 1e30;
     for (int i = 0; i < 10000; ++i)
     {
         s.renderSubstep (1.0 / 48000.0);
         const double e = s.storedEnergy();
         peakE = std::max (peakE, e);
+        if (i == 200) eAfterContact = e;
+        if (i >= 200)
+        {
+            eMax = std::max (eMax, e);
+            eMin = std::min (eMin, e);
+        }
         EXPECT_TRUE (std::isfinite (e));
         EXPECT_TRUE (std::isfinite (s.bridgeDisplacement()));
     }
+    const double range = (eAfterContact > 1e-12) ? (eMax - eMin) / eAfterContact : 0.0;
     std::cout << "peakE=" << peakE
               << " finalE=" << s.storedEnergy()
-              << " bridge=" << s.bridgeDisplacement() << "\n";
+              << " bridge=" << s.bridgeDisplacement()
+              << " energyRelRange=" << range << "\n";
     EXPECT_TRUE (peakE > 0.0);
+    EXPECT_TRUE (range < 2.0); // diagnostic only
 
     std::cout << "failures=" << failures << " (still FAILED project)\n";
     return failures > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

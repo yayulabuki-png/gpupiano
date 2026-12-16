@@ -70,8 +70,8 @@ void MovingBridgeString::setHammer (double massKg, double velocity, double conta
 
 void MovingBridgeString::renderSubstep (double h)
 {
-    // Contact force (simple power law, conservative for energy tests)
-    double yC = b_ * contactRatio_; // linear term contribution
+    // Contact displacement: modal sum + linear bridge term
+    double yC = b_ * contactRatio_;
     for (int i = 0; i < nModes_; ++i)
         yC += q_[i] * shapeC_[i];
 
@@ -84,23 +84,27 @@ void MovingBridgeString::renderSubstep (double h)
     hammerVel_ += (-F / hammerMass_) * h;
     hammerPos_ += hammerVel_ * h;
 
-    // Modal forces + bridge coupling (explicit staggered – energy proof pending)
-    double bridgeForce = 0.0;
+    // Modal update (explicit staggered)
+    double Fbridge = 0.0;
     for (int i = 0; i < nModes_; ++i)
     {
         const double fModal = F * shapeC_[i];
         const double acc = (fModal / modalMass_[i])
                          - sigma_[i] * qDot_[i]
                          - omega_[i] * omega_[i] * q_[i];
-        // Cross inertial term approximation (full Schur solve is future work)
         qDot_[i] += acc * h;
         q_[i]    += qDot_[i] * h;
-        bridgeForce += modalMass_[i] * omega_[i] * omega_[i] * q_[i] * (0.05); // placeholder residue
+
+        // Modal contribution to bridge force (PROVISIONAL residue scale)
+        Fbridge += modalMass_[i] * omega_[i] * omega_[i] * q_[i] * 0.03;
     }
 
-    // Tension contribution from linear slope: T * (b/L) / L related term simplified
-    const double Tterm = p_.tensionNewtons * b_ / (p_.lengthMetres * p_.lengthMetres);
-    const double bAcc = (bridgeForce - Tterm) / bridgeMassEff_
+    // Linear slope tension term on the bridge end: ≈ T · (b / L²)
+    const double L = p_.lengthMetres;
+    if (L > 1e-9)
+        Fbridge += p_.tensionNewtons * b_ / (L * L);
+
+    const double bAcc = (Fbridge / bridgeMassEff_)
                       - p_.bridgeSigma * bDot_
                       - p_.bridgeOmega * p_.bridgeOmega * b_;
     bDot_ += bAcc * h;

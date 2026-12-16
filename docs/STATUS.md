@@ -4,42 +4,35 @@
 
 **FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE**
 
-The repository has just been seeded with documentation. No production code, no Windows binary, and no listening candidate exists yet.
+Repository has been seeded with documentation and a minimal C++ physics scaffolding (`CoupledPianoCourse`, `PianoScale` placeholder, Gate A test outline). No complete physical model, no JUCE processor, no Windows binary, and no listening candidate exists.
 
 ## Absolute failure classification
 
-Until the final Windows Standalone/VST3 product passes independent physical-model validation **and** explicit user listening acceptance, every build, implementation attempt, test case, prototype, and intermediate engineering result is classified as **FAILED**. GitHub Actions “passed” or “success” is runner telemetry only and must never be used as the project verdict.
+Until the final Windows Standalone/VST3 product passes independent physical-model validation **and** explicit user listening acceptance, every build, implementation attempt, test case, prototype, and intermediate engineering result is classified as **FAILED**. GitHub Actions “passed” or “success” is runner telemetry only.
+
+## What exists now
+
+| Item | Status |
+|------|--------|
+| Design documents | Present |
+| CMake + C++20 physics library skeleton | Present |
+| `CoupledPianoCourse` public interface + stubs | Present |
+| `PianoScale` placeholder (zero physical data) | Present |
+| Gate A test scaffolding | Present |
+| Real scale table data | Missing |
+| Moving-bridge termination | Missing |
+| Hereditary felt (Stulov) | Missing |
+| Soundboard / radiation | Missing |
+| JUCE 8.0.10 integration | Missing (user must supply `libs/JUCE`) |
+| Windows Actions workflow | Missing |
+| Any listening binary | None |
 
 ## Immediate next work
 
-1. CMake + JUCE 8.0.10 project skeleton.
-2. `CoupledPianoCourse` class skeleton (header + implementation) with documented physical parameters and energy diagnostic hooks.
-3. Gate A regression suite:
-   - Scale-table → modal frequency / inharmonicity
-   - Frequency-dependent loss (Bensa-style)
-   - Temporal convergence (1× / 2× / 4× substeps)
-   - Lossless energy drift bound
-4. Only after Gate A is green on Windows CI may Gate B (hammer/felt) begin.
+1. Populate `PianoScale` with a documented physical mensura (Estonia-Minion or measured equivalent).
+2. Complete Gate A regressions (frequency, inharmonicity, loss, temporal convergence, lossless energy bound) and obtain a Windows CI result.
+3. Only after Gate A is evidenced may Gate B begin.
 
-## Known defects (initial empty state)
+## Research basis
 
-- No source code yet.
-- No scale table implementation.
-- No moving-bridge termination.
-- No hereditary felt state.
-- No measured bridge admittance or soundboard modes.
-- No `processBlock()` path.
-- No offline render diagnostics.
-
-## Research basis (non-exhaustive)
-
-See [RESEARCH.md](RESEARCH.md) for the full register. Primary guiding references:
-
-- Chaigne & Askenfelt (1994) – struck stiff string
-- Bensa et al. (2003) – dispersion, losses, digital waveguides
-- Stulov (1995) – hereditary hammer felt
-- Chabassier, Chaigne & Joly (2014/2016) – full coupled piano, energy methods
-- Ege & Chaigne (2012) – bridge-end conditions / admittance
-- Boutillon & Ege (2013), Suzuki (1986), Miranda Valiente et al. (2024) – soundboard mobility and radiation
-
-These references guide design; they do not prove the current (empty) implementation matches a piano.
+See [RESEARCH.md](RESEARCH.md). Primary guiding references remain Chaigne & Askenfelt, Bensa et al., Stulov, Chabassier et al., Ege & Chaigne, Boutillon & Ege, Suzuki, Miranda Valiente et al.

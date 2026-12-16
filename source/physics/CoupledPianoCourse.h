@@ -21,9 +21,9 @@ struct StringPhysicalParams
 struct HammerFeltParams
 {
     double massKg                { 0.009 };
-    double f0Newtons             { 5.0e12 };
-    double exponentP             { 2.3 };
-    double epsilon               { 0.75 };
+    double f0Newtons             { 8.0e12 };
+    double exponentP             { 2.25 };
+    double epsilon               { 0.70 };
     double tauSeconds            { 1.2e-5 };
     double maxForceNewtons       { 12000.0 };
     double contactPositionRatio  { 0.12 };

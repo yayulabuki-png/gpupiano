@@ -114,6 +114,9 @@ void CoupledPianoCourse::reset()
     contactSamples_ = 0;
     active_ = false;
     releasing_ = false;
+    cumBridgeWork_ = 0.0;
+    peakEnergy_ = 0.0;
+    prevBridgePos_ = 0.0;
     for (int s = 0; s < numStrings_; ++s)
         for (int m = 0; m < strings_[static_cast<size_t>(s)].numModes; ++m)
         {
@@ -131,6 +134,9 @@ void CoupledPianoCourse::noteOn (double hammerVelocityMetresPerSecond)
     contactSamples_ = 0;
     active_ = true;
     releasing_ = false;
+    cumBridgeWork_ = 0.0;
+    peakEnergy_ = 0.0;
+    prevBridgePos_ = bridgePos_;
 }
 
 void CoupledPianoCourse::noteOff()
@@ -262,6 +268,11 @@ void CoupledPianoCourse::renderNextSample()
     lastHammerForce_ = hammerForceAcc / static_cast<double> (internalSubsteps_);
     lastBridgeDriveForce_ = bridgeForceAcc / static_cast<double> (internalSubsteps_);
     if (anyContact) ++contactSamples_;
+
+    const double db = bridgePos_ - prevBridgePos_;
+    cumBridgeWork_ += lastBridgeDriveForce_ * db;
+    prevBridgePos_ = bridgePos_;
+    peakEnergy_ = std::max (peakEnergy_, storedEnergyJoules());
 
     if (board_ != nullptr)
         board_->addForce (lastBridgeDriveForce_, keyPosition_);

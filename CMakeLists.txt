@@ -6,28 +6,16 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# ---------------------------------------------------------------------------
-# Options
-# ---------------------------------------------------------------------------
 option(GPUPIANO_BUILD_TESTS "Build unit and integration tests" ON)
 option(GPUPIANO_BUILD_STANDALONE "Build standalone application" ON)
 option(GPUPIANO_BUILD_VST3 "Build VST3 plugin" ON)
 
-# ---------------------------------------------------------------------------
-# JUCE (expected as sibling or via FetchContent / submodule)
-# ---------------------------------------------------------------------------
-# Users should provide JUCE 8.0.10. Example:
-#   git submodule add https://github.com/juce-framework/JUCE.git libs/JUCE
-#   git -C libs/JUCE checkout 8.0.10
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/JUCE/CMakeLists.txt")
     add_subdirectory(libs/JUCE)
 else()
-    message(WARNING "JUCE not found at libs/JUCE. Plugin and standalone targets will be skipped until JUCE is provided.")
+    message(WARNING "JUCE not found at libs/JUCE. Plugin/standalone targets skipped.")
 endif()
 
-# ---------------------------------------------------------------------------
-# Core physics library (sample-free)
-# ---------------------------------------------------------------------------
 add_library(gpupiano_physics STATIC
     source/physics/CoupledPianoCourse.cpp
     source/physics/PianoScale.cpp
@@ -40,9 +28,12 @@ target_include_directories(gpupiano_physics
 
 target_compile_features(gpupiano_physics PUBLIC cxx_std_20)
 
-# ---------------------------------------------------------------------------
-# Tests
-# ---------------------------------------------------------------------------
+if(MSVC)
+    target_compile_options(gpupiano_physics PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(gpupiano_physics PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
 if(GPUPIANO_BUILD_TESTS)
     enable_testing()
 
@@ -51,13 +42,11 @@ if(GPUPIANO_BUILD_TESTS)
     )
     target_link_libraries(gpupiano_gate_a_tests PRIVATE gpupiano_physics)
     add_test(NAME GateA_StringCourse COMMAND gpupiano_gate_a_tests)
+
+    add_executable(gpupiano_offline_render
+        tests/diagnostics/OfflineRenderMain.cpp
+    )
+    target_link_libraries(gpupiano_offline_render PRIVATE gpupiano_physics)
 endif()
 
-# ---------------------------------------------------------------------------
-# Placeholder for future JUCE plugin / standalone targets
-# ---------------------------------------------------------------------------
-# When JUCE is present, PluginProcessor will own an array of CoupledPianoCourse
-# voices and drive them from processBlock(). No legacy StiffString path will be
-# re-introduced.
-
-message(STATUS "GPUPiano: physics library configured. Project verdict remains FAILED until Gate F.")
+message(STATUS "GPUPiano physics configured. Verdict remains FAILED until Gate F.")

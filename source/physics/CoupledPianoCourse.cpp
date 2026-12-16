@@ -51,6 +51,8 @@ bool CoupledPianoCourse::prepare (double sampleRateHz,
         const double samplesPerCycle = sampleRateHz / maxF;
         if (samplesPerCycle < 10.0)
             internalSubsteps_ = static_cast<int> (std::ceil (10.0 / samplesPerCycle));
+        // Contact needs fine substeps even when Nyquist is comfortable
+        internalSubsteps_ = std::max (internalSubsteps_, 4);
         internalSubsteps_ = std::clamp (internalSubsteps_, 1, 32);
     }
 
@@ -215,6 +217,7 @@ void CoupledPianoCourse::renderNextSample()
                        * st.modes[static_cast<size_t>(m)].slopeAtBridge;
 
             Fbridge += p.tensionNewtons * slope;
+
         }
         bridgeForceAcc += Fbridge;
 

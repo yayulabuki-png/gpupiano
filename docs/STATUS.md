@@ -4,32 +4,44 @@
 
 **FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE**
 
-A minimal modal `CoupledPianoCourse` engine, a literature-informed **PROVISIONAL** 88-key scale table, Gate A regression tests, and a Windows MSVC GitHub Actions workflow now exist. None of this constitutes a piano instrument or a passed gate.
+Project and product name: **bpbp1**. All targets, namespaces, and plugin names use bpbp1.
+
+A modal CoupledPianoCourse engine with slope-based moving-bridge force, Stulov-style hereditary felt, shared Soundboard radiation, Gate A/B/C provisional tests, and offline diagnostic renderers exist. None of this constitutes an approved piano instrument.
 
 ## What exists
 
 | Item | Status |
 |------|--------|
 | Design documents | Present |
-| CMake + C++20 physics library | Present |
-| `CoupledPianoCourse` modal engine (basic) | Present (scaffolding) |
-| `PianoScale` 88-key table | Present – **PROVISIONAL** (not measured Estonia-Minion) |
-| Gate A tests (frequency, inharmonicity direction, energy finite) | Present |
+| CMake + C++20 physics library (`bpbp1_physics`) | Present |
+| `CoupledPianoCourse` (stiff-string modes + moving bridge + felt) | Present (PROVISIONAL) |
+| Slope-based bridge force T·(dy/dx) | Present |
+| `PianoScale` 88-key table | Present – **PROVISIONAL** |
+| Shared `Soundboard` modal bank + radiation proxy | Present (PROVISIONAL scale) |
+| `PianoEngine` multi-voice pool | Present |
+| Gate A tests (freq, contact, energy range) | Passing locally |
+| Offline / chromatic diagnostic WAV | Present (NOT listening-approved) |
 | Windows Actions workflow | Present |
-| Moving-bridge admittance / energy-consistent coupling | Missing |
-| Stulov hereditary felt | Missing (rate-dependent PROVISIONAL only) |
-| Soundboard + radiation | Missing |
-| JUCE processor / VST3 / Standalone | Missing |
-| Measured scale / bridge / board data | Missing |
-| Listening binary | None |
+| Measured scale / bridge / board admittance | Missing |
+| Full energy-work Gate C proof | Missing |
+| JUCE VST3 / Standalone (requires libs/JUCE) | Skeleton only |
+| Listening binary / Gate F | None |
+
+## Recent numbers (local, A4 / MIDI 69, v≈2 m/s)
+
+- peakF ≈ 35–41 N (still low vs real 100–1000 N range)
+- contact ≈ 1.6–1.8 ms (within 10 ms window)
+- lossless energy relative range ≈ 0.037
+- radiation proxyPeak ≈ 1.8 (after scale raise)
+- peakBridge ≈ 1.5e-4 m
 
 ## Immediate next work
 
-1. Wait for first Windows CI run result and record the exact Gate A numbers.
-2. Replace PROVISIONAL scale with a documented measured mensura if available.
-3. Implement proper moving-endpoint bridge + discrete energy balance (Gate C).
-4. Replace rate-dependent felt with Stulov state-space form (Gate B).
-5. Only then proceed to soundboard / processBlock path.
+1. Raise felt stiffness / adjust hereditary parameters toward measured force peaks while preserving contact duration.
+2. Tighten energy balance (Gate C) with explicit work accounting at bridge.
+3. Introduce position-dependent radiation efficiency from literature curves.
+4. Replace provisional mensura with measured data when available.
+5. Wire full JUCE path when libs/JUCE is supplied.
 
 ## Absolute rule
 

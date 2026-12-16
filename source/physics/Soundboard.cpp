@@ -30,7 +30,7 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
     {
         auto& m = modes_[static_cast<size_t>(i)];
         m.omega = 2.0 * kPi * baseFreqs[i];
-        m.mass  = 0.15 + 0.02 * i;
+        m.mass  = 0.08 + 0.012 * i; // PROVISIONAL higher mobility
         m.sigma = (i == 0) ? 30.0 : 12.0;
         m.baseResidue = 1.0 / (1.0 + 0.05 * i);
 
@@ -89,7 +89,8 @@ void Soundboard::renderNextSample()
         rad += m.v * m.radiationWeight;
     }
 
-    const double scaled = rad * 0.5;
+    // PROVISIONAL diagnostic scale – NOT calibrated sound pressure
+    const double scaled = rad * 12.0; // PROVISIONAL diagnostic gain
     const double out = scaled - hpState_;
     hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
     lastRadiation_ = out;

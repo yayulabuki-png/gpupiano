@@ -78,6 +78,9 @@ int main()
         EXPECT_TRUE (peakE > 0.0);
         EXPECT_TRUE (course.peakHammerForceNewtons() > 0.0);
         EXPECT_TRUE (course.contactSampleCount() > 0);
+        // Typical piano contact ~1–4 ms at 48 kHz → ~50–200 samples; loose bound
+        EXPECT_TRUE (course.contactSampleCount() > 10);
+        EXPECT_TRUE (course.contactSampleCount() < 2000);
     }
 
     // ---- Lossless energy bound (dissipation disabled) ----

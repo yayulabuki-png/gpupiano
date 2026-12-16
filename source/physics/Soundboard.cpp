@@ -1,5 +1,6 @@
 #include "physics/Soundboard.h"
 #include <algorithm>
+#include <cmath>
 
 namespace bpbp1 {
 
@@ -30,17 +31,21 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
     {
         auto& m = modes_[static_cast<size_t>(i)];
         m.omega = 2.0 * kPi * baseFreqs[i];
-        m.mass  = 0.06 + 0.010 * i; // PROVISIONAL higher mobility
-        m.sigma = (i == 0) ? 30.0 : 12.0;
-        m.baseResidue = 1.0 / (1.0 + 0.05 * i);
+        m.mass  = 0.05 + 0.009 * i; // PROVISIONAL higher mobility
+        // lower modes more damped; mid modes ring longer (PROVISIONAL)
+        m.sigma = 8.0 + 0.8 * i;
+        m.baseResidue = 1.0 / (1.0 + 0.04 * i);
 
+        // Literature-ish radiation efficiency: weak bass, peak mid, treble roll-off
         const double f = baseFreqs[i];
-        if (f < 80.0)
-            m.radiationWeight = 0.05 + 0.35 * (f / 80.0);
-        else if (f < 1500.0)
-            m.radiationWeight = 0.8 + 0.2 * ((f - 80.0) / 1420.0);
+        if (f < 100.0)
+            m.radiationWeight = 0.08 + 0.5 * (f / 100.0);
+        else if (f < 800.0)
+            m.radiationWeight = 0.58 + 0.42 * ((f - 100.0) / 700.0);
+        else if (f < 3000.0)
+            m.radiationWeight = 1.0;
         else
-            m.radiationWeight = 1.0 * (2500.0 / (f + 1000.0));
+            m.radiationWeight = 3000.0 / (f + 500.0);
 
         m.q = 0.0;
         m.v = 0.0;
@@ -81,6 +86,7 @@ void Soundboard::renderNextSample()
         auto& m = modes_[static_cast<size_t>(i)];
         const double spatial = 0.55 + 0.45 * std::sin (kPi * (i + 1) * pos);
         const double residue = m.baseResidue * spatial;
+        // symplectic Euler: velocity then position
         const double acc = (F * residue / m.mass)
                          - m.sigma * m.v
                          - m.omega * m.omega * m.q;
@@ -90,10 +96,11 @@ void Soundboard::renderNextSample()
     }
 
     // PROVISIONAL diagnostic scale – NOT calibrated sound pressure
-    const double scaled = rad * 18.0; // PROVISIONAL diagnostic gain
+    const double scaled = rad * 22.0;
     const double out = scaled - hpState_;
     hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
-    lastRadiation_ = out;
+    // soft clip for diagnostic stability only
+    lastRadiation_ = std::tanh (out * 0.35) / 0.35;
 }
 
 double Soundboard::storedEnergy() const noexcept

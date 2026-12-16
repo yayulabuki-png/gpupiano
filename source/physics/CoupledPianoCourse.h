@@ -99,8 +99,8 @@ private:
     double bridgePos_ { 0.0 };
     double bridgeVel_ { 0.0 };
     double bridgeMass_  { 0.04 };
-    double bridgeOmega_ { 2.0 * 3.141592653589793 * 100.0 };
-    double bridgeSigma_ { 1.0 };
+    double bridgeOmega_ { 2.0 * 3.141592653589793 * 70.0 };
+    double bridgeSigma_ { 2.5 };
 
     Soundboard* board_ { nullptr };
     double keyPosition_ { 0.5 };

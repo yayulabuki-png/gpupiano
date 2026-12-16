@@ -21,6 +21,7 @@ add_library(gpupiano_physics STATIC
     source/physics/PianoScale.cpp
     source/physics/MovingBridgeString.cpp
     source/physics/Soundboard.cpp
+    source/physics/PianoEngine.cpp
 )
 
 target_include_directories(gpupiano_physics
@@ -55,6 +56,11 @@ if(GPUPIANO_BUILD_TESTS)
         tests/diagnostics/OfflineRenderMain.cpp
     )
     target_link_libraries(gpupiano_offline_render PRIVATE gpupiano_physics)
+
+    add_executable(gpupiano_multinote_render
+        tests/diagnostics/MultiNoteRenderMain.cpp
+    )
+    target_link_libraries(gpupiano_multinote_render PRIVATE gpupiano_physics)
 endif()
 
 message(STATUS "GPUPiano physics configured. Verdict remains FAILED until Gate F.")

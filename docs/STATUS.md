@@ -4,35 +4,33 @@
 
 **FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE**
 
-Repository has been seeded with documentation and a minimal C++ physics scaffolding (`CoupledPianoCourse`, `PianoScale` placeholder, Gate A test outline). No complete physical model, no JUCE processor, no Windows binary, and no listening candidate exists.
+A minimal modal `CoupledPianoCourse` engine, a literature-informed **PROVISIONAL** 88-key scale table, Gate A regression tests, and a Windows MSVC GitHub Actions workflow now exist. None of this constitutes a piano instrument or a passed gate.
 
-## Absolute failure classification
-
-Until the final Windows Standalone/VST3 product passes independent physical-model validation **and** explicit user listening acceptance, every build, implementation attempt, test case, prototype, and intermediate engineering result is classified as **FAILED**. GitHub Actions “passed” or “success” is runner telemetry only.
-
-## What exists now
+## What exists
 
 | Item | Status |
 |------|--------|
 | Design documents | Present |
-| CMake + C++20 physics library skeleton | Present |
-| `CoupledPianoCourse` public interface + stubs | Present |
-| `PianoScale` placeholder (zero physical data) | Present |
-| Gate A test scaffolding | Present |
-| Real scale table data | Missing |
-| Moving-bridge termination | Missing |
-| Hereditary felt (Stulov) | Missing |
-| Soundboard / radiation | Missing |
-| JUCE 8.0.10 integration | Missing (user must supply `libs/JUCE`) |
-| Windows Actions workflow | Missing |
-| Any listening binary | None |
+| CMake + C++20 physics library | Present |
+| `CoupledPianoCourse` modal engine (basic) | Present (scaffolding) |
+| `PianoScale` 88-key table | Present – **PROVISIONAL** (not measured Estonia-Minion) |
+| Gate A tests (frequency, inharmonicity direction, energy finite) | Present |
+| Windows Actions workflow | Present |
+| Moving-bridge admittance / energy-consistent coupling | Missing |
+| Stulov hereditary felt | Missing (rate-dependent PROVISIONAL only) |
+| Soundboard + radiation | Missing |
+| JUCE processor / VST3 / Standalone | Missing |
+| Measured scale / bridge / board data | Missing |
+| Listening binary | None |
 
 ## Immediate next work
 
-1. Populate `PianoScale` with a documented physical mensura (Estonia-Minion or measured equivalent).
-2. Complete Gate A regressions (frequency, inharmonicity, loss, temporal convergence, lossless energy bound) and obtain a Windows CI result.
-3. Only after Gate A is evidenced may Gate B begin.
+1. Wait for first Windows CI run result and record the exact Gate A numbers.
+2. Replace PROVISIONAL scale with a documented measured mensura if available.
+3. Implement proper moving-endpoint bridge + discrete energy balance (Gate C).
+4. Replace rate-dependent felt with Stulov state-space form (Gate B).
+5. Only then proceed to soundboard / processBlock path.
 
-## Research basis
+## Absolute rule
 
-See [RESEARCH.md](RESEARCH.md). Primary guiding references remain Chaigne & Askenfelt, Bensa et al., Stulov, Chabassier et al., Ege & Chaigne, Boutillon & Ege, Suzuki, Miranda Valiente et al.
+CI “passed” is runner telemetry. Project verdict stays **FAILED** until Gate F (user listening acceptance).

@@ -2,7 +2,6 @@
 
 #include <array>
 #include <cstdint>
-#include <vector>
 
 namespace gpupiano {
 
@@ -17,26 +16,24 @@ struct StringPhysicalParams
     double sigma1                { 0.0 }; // m²/s  PROVISIONAL
 };
 
+/**
+ * Hammer / felt parameters.
+ * Target: Stulov (1995) hereditary exponential kernel.
+ * F = F0 * (u^p - eps * z),  tau * dz/dt = u^p - z
+ * Current coefficients remain PROVISIONAL until instrument-fitted.
+ */
 struct HammerFeltParams
 {
     double massKg                { 0.009 };
-    double stiffnessK            { 4.5e8 }; // PROVISIONAL
+    double f0Newtons             { 1.5e4 }; // PROVISIONAL force scale
     double exponentP             { 2.8 };   // PROVISIONAL
-    double relaxationTimeSeconds { 0.00025 }; // PROVISIONAL rate-dependent
+    double epsilon               { 0.95 };  // PROVISIONAL hysteresis depth
+    double tauSeconds            { 5.0e-6 }; // PROVISIONAL relaxation time
     double maxForceNewtons       { 5000.0 };
-    double contactPositionRatio  { 0.12 };  // fraction of length from agraffe
+    double contactPositionRatio  { 0.12 };
+    bool   enableFeltDissipation { true };  // false → conservative contact for energy tests
 };
 
-/**
- * CoupledPianoCourse — sole production voice model (scaffolding → minimal modal engine).
- *
- * One shared hammer, 1–3 stiff-string modal banks, one shared bridge coordinate.
- * Current time integration is a simple explicit modal update with unilateral
- * rate-dependent felt (PROVISIONAL). Moving-bridge admittance and full
- * energy-consistent scheme are not yet present.
- *
- * Project verdict remains FAILED until Gates A–F pass with measured data.
- */
 class CoupledPianoCourse
 {
 public:
@@ -55,26 +52,27 @@ public:
     void noteOff();
     void renderNextSample();
 
-    // Diagnostics
     int    numActiveStrings() const noexcept { return numStrings_; }
     int    numModes (int stringIndex) const noexcept;
     double modalFrequencyHz (int stringIndex, int modeIndex) const noexcept;
     double bridgeDriveForceNewtons() const noexcept { return lastBridgeDriveForce_; }
     double storedEnergyJoules() const noexcept;
     double hammerForceNewtons() const noexcept { return lastHammerForce_; }
+    double peakHammerForceNewtons() const noexcept { return peakHammerForce_; }
     int    internalSubsteps() const noexcept { return internalSubsteps_; }
     bool   isActive() const noexcept { return active_; }
+    int    contactSampleCount() const noexcept { return contactSamples_; }
 
 private:
     struct ModeState
     {
-        double omega { 0.0 };   // rad/s
-        double mass  { 0.0 };   // modal mass µL/2
-        double q     { 0.0 };   // displacement
-        double v     { 0.0 };   // velocity
-        double sigma { 0.0 };   // damping (s^-1)
-        double shapeAtContact { 0.0 }; // sin(nπ x_c / L)
-        double shapeAtBridge  { 0.0 }; // sin(nπ * almost 1)
+        double omega { 0.0 };
+        double mass  { 0.0 };
+        double q     { 0.0 };
+        double v     { 0.0 };
+        double sigma { 0.0 };
+        double shapeAtContact { 0.0 };
+        double shapeAtBridge  { 0.0 };
     };
 
     struct StringState
@@ -92,25 +90,25 @@ private:
     std::array<StringState, kMaxStrings> strings_ {};
     HammerFeltParams hammerParams_ {};
 
-    // Shared hammer
     double hammerPos_ { 0.0 };
     double hammerVel_ { 0.0 };
-    double feltZ_     { 0.0 }; // simple memory state (PROVISIONAL)
+    double feltZ_     { 0.0 }; // Stulov memory state
 
-    // Shared bridge coordinate (single oscillator, PROVISIONAL)
     double bridgePos_ { 0.0 };
     double bridgeVel_ { 0.0 };
-    double bridgeMass_ { 0.12 };     // PROVISIONAL
-    double bridgeOmega_ { 2.0 * 3.141592653589793 * 80.0 }; // PROVISIONAL
-    double bridgeSigma_ { 0.65 };    // PROVISIONAL
+    double bridgeMass_  { 0.12 };
+    double bridgeOmega_ { 2.0 * 3.141592653589793 * 80.0 };
+    double bridgeSigma_ { 0.65 };
 
     double lastBridgeDriveForce_ { 0.0 };
     double lastHammerForce_      { 0.0 };
+    double peakHammerForce_      { 0.0 };
+    int    contactSamples_       { 0 };
     bool   active_               { false };
     bool   releasing_            { false };
 
     void rebuildModes();
-    double computeContactForce (double compression, double compressionRate) const;
+    double computeContactForce (double compression, double h);
 };
 
 } // namespace gpupiano

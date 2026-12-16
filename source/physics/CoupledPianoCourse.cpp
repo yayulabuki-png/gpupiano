@@ -39,7 +39,6 @@ bool CoupledPianoCourse::prepare (double sampleRateHz,
 
     rebuildModes();
 
-    // Simple CFL-inspired substep choice from highest mode frequency
     double maxF = 0.0;
     for (int s = 0; s < numStrings_; ++s)
         for (int m = 0; m < strings_[static_cast<size_t>(s)].numModes; ++m)
@@ -49,9 +48,9 @@ bool CoupledPianoCourse::prepare (double sampleRateHz,
     if (maxF > 0.0)
     {
         const double samplesPerCycle = sampleRateHz / maxF;
-        if (samplesPerCycle < 6.0)
-            internalSubsteps_ = static_cast<int> (std::ceil (6.0 / samplesPerCycle));
-        internalSubsteps_ = std::clamp (internalSubsteps_, 1, 16);
+        if (samplesPerCycle < 8.0)
+            internalSubsteps_ = static_cast<int> (std::ceil (8.0 / samplesPerCycle));
+        internalSubsteps_ = std::clamp (internalSubsteps_, 1, 24);
     }
 
     reset();
@@ -70,7 +69,6 @@ void CoupledPianoCourse::rebuildModes()
             continue;
 
         const double modalMass = p.linearDensityKgPerM * p.lengthMetres * 0.5;
-        const double xc = hammerParams_.contactPositionRatio * p.lengthMetres;
 
         for (int n = 1; n <= kMaxModesPerString; ++n)
         {
@@ -84,12 +82,13 @@ void CoupledPianoCourse::rebuildModes()
             mode.q = 0.0;
             mode.v = 0.0;
 
-            // σ(k) ≈ σ0 + σ1 k²   (Bensa-style)
             const double k = n * kPi / p.lengthMetres;
             mode.sigma = p.sigma0 + p.sigma1 * k * k;
+            if (! hammerParams_.enableFeltDissipation)
+                mode.sigma = 0.0; // lossless string modes for energy tests
 
             mode.shapeAtContact = std::sin (n * kPi * hammerParams_.contactPositionRatio);
-            mode.shapeAtBridge  = std::sin (n * kPi * 0.99); // near bridge end
+            mode.shapeAtBridge  = std::sin (n * kPi * 0.99);
 
             ++st.numModes;
         }
@@ -105,6 +104,8 @@ void CoupledPianoCourse::reset()
     bridgeVel_ = 0.0;
     lastBridgeDriveForce_ = 0.0;
     lastHammerForce_ = 0.0;
+    peakHammerForce_ = 0.0;
+    contactSamples_ = 0;
     active_ = false;
     releasing_ = false;
 
@@ -118,9 +119,11 @@ void CoupledPianoCourse::reset()
 
 void CoupledPianoCourse::noteOn (double hammerVelocityMetresPerSecond)
 {
-    hammerPos_ = 0.0; // just above contact
+    hammerPos_ = 0.0;
     hammerVel_ = std::max (0.0, hammerVelocityMetresPerSecond);
     feltZ_ = 0.0;
+    peakHammerForce_ = 0.0;
+    contactSamples_ = 0;
     active_ = true;
     releasing_ = false;
 }
@@ -130,22 +133,28 @@ void CoupledPianoCourse::noteOff()
     releasing_ = true;
 }
 
-double CoupledPianoCourse::computeContactForce (double compression, double compressionRate) const
+double CoupledPianoCourse::computeContactForce (double compression, double h)
 {
     if (compression <= 0.0)
+    {
+        feltZ_ *= std::exp (-h / std::max (1e-12, hammerParams_.tauSeconds)); // relax toward 0
         return 0.0;
+    }
 
     const double p = hammerParams_.exponentP;
-    const double k = hammerParams_.stiffnessK;
-    const double alpha = hammerParams_.relaxationTimeSeconds;
+    const double uPow = std::pow (compression, p);
 
-    // Rate-dependent power law (PROVISIONAL approximation of hereditary felt)
-    const double compPow = std::pow (compression, p);
-    const double dCompPow = (compression > 1e-12)
-                          ? p * std::pow (compression, p - 1.0) * compressionRate
-                          : 0.0;
+    // Exact exponential update for constant u^p over the step (first-order hold)
+    const double tau = std::max (1e-12, hammerParams_.tauSeconds);
+    const double a = std::exp (-h / tau);
+    feltZ_ = a * feltZ_ + (1.0 - a) * uPow;
 
-    double F = k * (compPow + alpha * dCompPow);
+    double F;
+    if (hammerParams_.enableFeltDissipation)
+        F = hammerParams_.f0Newtons * (uPow - hammerParams_.epsilon * feltZ_);
+    else
+        F = hammerParams_.f0Newtons * uPow; // conservative elastic for energy tests
+
     F = std::clamp (F, 0.0, hammerParams_.maxForceNewtons);
     return F;
 }
@@ -158,34 +167,32 @@ void CoupledPianoCourse::renderNextSample()
     const double h = dt_ / static_cast<double> (internalSubsteps_);
     double bridgeForceAcc = 0.0;
     double hammerForceAcc = 0.0;
+    bool anyContact = false;
 
     for (int step = 0; step < internalSubsteps_; ++step)
     {
-        // 1. String displacement at contact point (sum of modal contributions)
         double yContact = 0.0;
         for (int s = 0; s < numStrings_; ++s)
         {
             const auto& st = strings_[static_cast<size_t>(s)];
             for (int m = 0; m < st.numModes; ++m)
-            {
-                const auto& mode = st.modes[static_cast<size_t>(m)];
-                yContact += mode.q * mode.shapeAtContact;
-            }
+                yContact += st.modes[static_cast<size_t>(m)].q * st.modes[static_cast<size_t>(m)].shapeAtContact;
         }
-        yContact /= std::max (1, numStrings_); // average for multi-string course
+        yContact /= std::max (1, numStrings_);
 
-        // 2. Hammer–string contact (unilateral)
         const double compression = hammerPos_ - yContact;
-        const double compressionRate = hammerVel_; // approximate
-        const double Fcontact = computeContactForce (compression, compressionRate);
+        const double Fcontact = computeContactForce (compression, h);
         hammerForceAcc += Fcontact;
+        if (Fcontact > 0.0)
+            anyContact = true;
+        peakHammerForce_ = std::max (peakHammerForce_, Fcontact);
 
-        // 3. Advance hammer
+        // Hammer
         const double hammerAcc = -Fcontact / hammerParams_.massKg;
         hammerVel_ += hammerAcc * h;
         hammerPos_ += hammerVel_ * h;
 
-        // 4. Distribute equal-and-opposite force to each string's modes
+        // Strings – equal-and-opposite modal force
         const double forcePerString = Fcontact / std::max (1, numStrings_);
         for (int s = 0; s < numStrings_; ++s)
         {
@@ -194,13 +201,14 @@ void CoupledPianoCourse::renderNextSample()
             {
                 auto& mode = st.modes[static_cast<size_t>(m)];
                 const double fModal = forcePerString * mode.shapeAtContact;
+                // Semi-implicit style: damping and stiffness on current state
                 const double acc = (fModal / mode.mass) - mode.sigma * mode.v - mode.omega * mode.omega * mode.q;
                 mode.v += acc * h;
                 mode.q += mode.v * h;
             }
         }
 
-        // 5. Bridge drive from near-end modal forces (PROVISIONAL single oscillator)
+        // Bridge drive (PROVISIONAL single oscillator)
         double Fbridge = 0.0;
         for (int s = 0; s < numStrings_; ++s)
         {
@@ -208,36 +216,35 @@ void CoupledPianoCourse::renderNextSample()
             for (int m = 0; m < st.numModes; ++m)
             {
                 const auto& mode = st.modes[static_cast<size_t>(m)];
-                // Approximate transverse force contribution
-                Fbridge += mode.mass * mode.omega * mode.omega * mode.q * mode.shapeAtBridge * 0.1;
+                Fbridge += mode.mass * mode.omega * mode.omega * mode.q * mode.shapeAtBridge * 0.08;
             }
         }
         bridgeForceAcc += Fbridge;
 
-        // Simple bridge oscillator update (PROVISIONAL – not measured admittance)
+        const double bSigma = hammerParams_.enableFeltDissipation ? bridgeSigma_ : 0.0;
         const double bridgeAcc = (Fbridge / bridgeMass_)
-                               - bridgeSigma_ * bridgeVel_
+                               - bSigma * bridgeVel_
                                - bridgeOmega_ * bridgeOmega_ * bridgePos_;
         bridgeVel_ += bridgeAcc * h;
         bridgePos_ += bridgeVel_ * h;
 
-        // Release damping proxy
         if (releasing_)
         {
             for (int s = 0; s < numStrings_; ++s)
             {
                 auto& st = strings_[static_cast<size_t>(s)];
                 for (int m = 0; m < st.numModes; ++m)
-                    st.modes[static_cast<size_t>(m)].v *= (1.0 - 15.0 * h); // strong extra damping
+                    st.modes[static_cast<size_t>(m)].v *= (1.0 - 12.0 * h);
             }
         }
     }
 
     lastHammerForce_ = hammerForceAcc / static_cast<double> (internalSubsteps_);
     lastBridgeDriveForce_ = bridgeForceAcc / static_cast<double> (internalSubsteps_);
+    if (anyContact)
+        ++contactSamples_;
 
-    // Deactivate when almost silent after release
-    if (releasing_ && storedEnergyJoules() < 1e-12)
+    if (releasing_ && storedEnergyJoules() < 1e-13)
         active_ = false;
 }
 

@@ -38,6 +38,7 @@ jobs:
           .\Release\gpupiano_engine_tests.exe
           .\Release\gpupiano_offline_render.exe 69 2.0 1.0
           .\Release\gpupiano_multinote_render.exe
+          .\Release\gpupiano_chromatic_sweep.exe
 
       - name: Upload artifacts
         if: always()
@@ -48,4 +49,5 @@ jobs:
             build/Release/*.wav
             build/Release/*tests.exe
             build/Release/*render.exe
+            build/Release/*sweep.exe
           if-no-files-found: ignore

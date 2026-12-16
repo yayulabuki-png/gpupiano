@@ -67,6 +67,11 @@ if(GPUPIANO_BUILD_TESTS)
         tests/diagnostics/MultiNoteRenderMain.cpp
     )
     target_link_libraries(gpupiano_multinote_render PRIVATE gpupiano_physics)
+
+    add_executable(gpupiano_chromatic_sweep
+        tests/diagnostics/ChromaticSweepMain.cpp
+    )
+    target_link_libraries(gpupiano_chromatic_sweep PRIVATE gpupiano_physics)
 endif()
 
 message(STATUS "GPUPiano physics configured. Verdict remains FAILED until Gate F.")

@@ -55,6 +55,8 @@ int main (int argc, char** argv)
         return 1;
 
     HammerFeltParams hammer;
+    hammer.massKg = PianoScale::hammerMassKg (midi);
+
     CoupledPianoCourse course;
     if (! course.prepare (sr, strings, n, hammer))
         return 1;
@@ -89,6 +91,7 @@ int main (int argc, char** argv)
     }
 
     std::cout << "MIDI " << midi << " vel " << vel
+              << " hammerMass " << hammer.massKg
               << " peakF " << course.peakHammerForceNewtons()
               << " proxyPeak " << peak
               << " rms " << std::sqrt (sumSq / std::max (1, total))

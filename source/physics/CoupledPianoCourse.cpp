@@ -94,7 +94,7 @@ void CoupledPianoCourse::rebuildModes()
             if (! hammerParams_.enableFeltDissipation)
                 mode.sigma = 0.0;
             mode.shapeAtContact = std::sin (n * kPi * hammerParams_.contactPositionRatio);
-            // Inertial cross term ∫ μ (x/L) sin(nπx/L) dx = μ L (-1)^{n+1} / (n π)
+            mode.shapeAtBridge  = std::sin (n * kPi * 0.99);
             mode.crossBridge = mu * L * ((n % 2 == 1) ? 1.0 : -1.0) / (n * kPi);
             ++st.numModes;
         }
@@ -138,11 +138,6 @@ void CoupledPianoCourse::noteOff()
     releasing_ = true;
 }
 
-/**
- * Rate-dependent exponential memory approximation to Stulov (1995) felt.
- * State feltZ_ tracks a low-pass of u^p; force F = f0 (u^p - ε feltZ_).
- * Unilateral (F ≥ 0). Not the full hereditary integral; PROVISIONAL.
- */
 double CoupledPianoCourse::computeContactForce (double compression, double h)
 {
     if (compression <= 0.0)
@@ -176,7 +171,6 @@ void CoupledPianoCourse::renderNextSample()
 
     for (int step = 0; step < internalSubsteps_; ++step)
     {
-        // --- 1. Contact kinematics from current positions ---
         const double xcRatio = hammerParams_.contactPositionRatio;
         double yContact = bridgePos_ * xcRatio;
         for (int s = 0; s < numStrings_; ++s)
@@ -196,7 +190,7 @@ void CoupledPianoCourse::renderNextSample()
 
         const double forcePerString = Fcontact / std::max (1, numStrings_);
 
-        // --- 2. Accumulate bridge force from current modal positions ---
+        // Bridge force from modal end shapes + tension slope
         double FbridgeFromModes = 0.0;
         double sumTensionSlope = 0.0;
 
@@ -210,8 +204,9 @@ void CoupledPianoCourse::renderNextSample()
             for (int m = 0; m < st.numModes; ++m)
             {
                 const auto& mode = st.modes[static_cast<size_t>(m)];
-                // PROVISIONAL modal residue scale
-                FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q * 0.025;
+                // Use bridge-end shape for force residue (PROVISIONAL scale)
+                FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q
+                                  * mode.shapeAtBridge * 0.04;
             }
             if (L > 1e-9)
                 sumTensionSlope += T / (L * L);
@@ -219,11 +214,9 @@ void CoupledPianoCourse::renderNextSample()
         FbridgeFromModes += sumTensionSlope * bridgePos_;
         bridgeForceAcc += FbridgeFromModes;
 
-        // --- 3. Symplectic Euler: update all velocities from current forces ---
-        // Hammer
+        // Symplectic Euler: velocities first
         hammerVel_ += (-Fcontact / hammerParams_.massKg) * h;
 
-        // Modes
         for (int s = 0; s < numStrings_; ++s)
         {
             auto& st = strings_[static_cast<size_t>(s)];
@@ -238,7 +231,6 @@ void CoupledPianoCourse::renderNextSample()
             }
         }
 
-        // Bridge
         const double bSigma = hammerParams_.enableFeltDissipation ? bridgeSigma_ : 0.0;
         double meff = bridgeMass_;
         for (int s = 0; s < numStrings_; ++s)
@@ -251,10 +243,9 @@ void CoupledPianoCourse::renderNextSample()
                                - bridgeOmega_ * bridgeOmega_ * bridgePos_;
         bridgeVel_ += bridgeAcc * h;
 
-        // --- 4. Update positions from new velocities ---
+        // Positions
         hammerPos_ += hammerVel_ * h;
         bridgePos_ += bridgeVel_ * h;
-
         for (int s = 0; s < numStrings_; ++s)
         {
             auto& st = strings_[static_cast<size_t>(s)];

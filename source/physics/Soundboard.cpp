@@ -16,8 +16,6 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
     dt_ = 1.0 / sampleRateHz;
     nModes_ = std::clamp (numModes, 1, kMaxModes);
 
-    // PROVISIONAL isotropic rectangular-plate-like frequencies (not measured).
-    // Ordered roughly ascending; loss factors loosely from Suzuki-style priors.
     const double baseFreqs[] = {
         50.0, 78.0, 95.0, 120.0, 145.0, 170.0,
         210.0, 260.0, 320.0, 400.0, 500.0, 620.0,
@@ -29,12 +27,19 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
     {
         auto& m = modes_[static_cast<size_t>(i)];
         m.omega = 2.0 * kPi * baseFreqs[i];
-        m.mass  = 0.4 + 0.05 * i;          // PROVISIONAL
-        m.sigma = (i == 0) ? 20.0 : 8.0;   // rough loss
+        m.mass  = 0.4 + 0.05 * i;
+        m.sigma = (i == 0) ? 20.0 : 8.0;
         m.baseResidue = 1.0 / (1.0 + 0.08 * i);
-        // Crude radiation: favor mid modes, suppress very low / very high
+
+        // PROVISIONAL radiation efficiency: suppress very low, peak mid, roll off high
         const double f = baseFreqs[i];
-        m.radiationWeight = (f < 80.0) ? 0.05 : (f > 3000.0 ? 0.3 : 1.0);
+        if (f < 80.0)
+            m.radiationWeight = 0.04 + 0.3 * (f / 80.0);
+        else if (f < 1500.0)
+            m.radiationWeight = 0.7 + 0.3 * ((f - 80.0) / 1420.0);
+        else
+            m.radiationWeight = 1.0 * (3000.0 / (f + 1500.0));
+
         m.q = 0.0;
         m.v = 0.0;
     }
@@ -67,8 +72,6 @@ void Soundboard::renderNextSample()
     const double pos = pendingPos_;
     pendingForce_ = 0.0;
 
-    // Crude position-dependent residue: lower modes stronger near bass end,
-    // higher modes somewhat more even. PROVISIONAL, not measured mode shapes.
     double rad = 0.0;
     for (int i = 0; i < nModes_; ++i)
     {

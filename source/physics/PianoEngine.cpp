@@ -19,10 +19,9 @@ bool PianoEngine::prepare (double sampleRateHz, int numVoices)
     for (int v = 0; v < numVoices_; ++v)
     {
         auto& voice = voices_[static_cast<size_t>(v)];
-        // Pre-allocate with a neutral mid-range course so modes exist
         std::array<StringPhysicalParams, CoupledPianoCourse::kMaxStrings> strings {};
         int n = 0;
-        PianoScale::fillCourseParams (60, strings, n); // C4 placeholder
+        PianoScale::fillCourseParams (60, strings, n);
         if (! voice.course.prepare (sampleRateHz, strings, n, hammer))
             return false;
         voice.course.attachSoundboard (&board_, 0.5);
@@ -50,7 +49,6 @@ void PianoEngine::reset()
 
 int PianoEngine::findFreeVoice() const noexcept
 {
-    // Prefer truly free, else oldest active (steal)
     int freeIdx = -1;
     int oldestIdx = 0;
     int oldestAge = -1;
@@ -87,7 +85,6 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
     if (midiNote < PianoScale::kLowestMidi || midiNote > PianoScale::kHighestMidi)
         return;
 
-    // Retrigger same note if already active
     int idx = findVoiceByMidi (midiNote);
     if (idx < 0)
         idx = findFreeVoice();
@@ -100,6 +97,8 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
         return;
 
     HammerFeltParams hammer;
+    hammer.massKg = PianoScale::hammerMassKg (midiNote);
+
     if (! voice.course.prepare (sampleRate_, strings, n, hammer))
         return;
 
@@ -107,7 +106,6 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
                         / static_cast<double> (PianoScale::kHighestMidi - PianoScale::kLowestMidi);
     voice.course.attachSoundboard (&board_, keyPos);
 
-    // Map MIDI velocity [0,1] → hammer speed (m/s). Typical range ~0.5–4 m/s.
     const double vel = 0.5 + 3.5 * std::clamp (static_cast<double>(velocity01), 0.0, 1.0);
     voice.course.noteOn (vel);
     voice.midiNote   = midiNote;

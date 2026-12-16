@@ -16,6 +16,10 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
     dt_ = 1.0 / sampleRateHz;
     nModes_ = std::clamp (numModes, 1, kMaxModes);
 
+    // ~5 Hz high-pass for numerical DC only (not musical EQ)
+    const double fc = 5.0;
+    hpCoeff_ = std::exp (-2.0 * kPi * fc / sampleRateHz);
+
     const double baseFreqs[] = {
         50.0, 78.0, 95.0, 120.0, 145.0, 170.0,
         210.0, 260.0, 320.0, 400.0, 500.0, 620.0,
@@ -31,7 +35,6 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
         m.sigma = (i == 0) ? 20.0 : 8.0;
         m.baseResidue = 1.0 / (1.0 + 0.08 * i);
 
-        // PROVISIONAL radiation efficiency: suppress very low, peak mid, roll off high
         const double f = baseFreqs[i];
         if (f < 80.0)
             m.radiationWeight = 0.04 + 0.3 * (f / 80.0);
@@ -53,6 +56,7 @@ void Soundboard::reset()
     pendingForce_ = 0.0;
     pendingPos_ = 0.5;
     lastRadiation_ = 0.0;
+    hpState_ = 0.0;
     for (int i = 0; i < nModes_; ++i)
     {
         modes_[static_cast<size_t>(i)].q = 0.0;
@@ -85,7 +89,13 @@ void Soundboard::renderNextSample()
         m.q += m.v * dt_;
         rad += m.v * m.radiationWeight;
     }
-    lastRadiation_ = rad * 0.001; // arbitrary scale – NOT Pa
+
+    const double scaled = rad * 0.001;
+    // One-pole DC block: y[n] = x[n] - x[n-1] + coeff * y[n-1]
+    // Implemented as: out = scaled - hpState_; hpState_ = scaled - (1-coeff)*out ... simpler form:
+    const double out = scaled - hpState_;
+    hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
+    lastRadiation_ = out;
 }
 
 double Soundboard::storedEnergy() const noexcept

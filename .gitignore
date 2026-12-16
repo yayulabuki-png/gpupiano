@@ -9,7 +9,7 @@ cmake-build-*/
 .vs/
 .idea/
 
-# JUCE (if added as submodule, keep the submodule; ignore local builds)
+# JUCE
 libs/JUCE/modules/**/juce_*.o
 
 # Artifacts
@@ -24,6 +24,7 @@ libs/JUCE/modules/**/juce_*.o
 *.a
 *.so
 *.dylib
+*.wav
 
 # IDE / OS
 .DS_Store

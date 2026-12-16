@@ -5,6 +5,8 @@
 
 namespace gpupiano {
 
+class Soundboard; // forward
+
 struct StringPhysicalParams
 {
     double lengthMetres          { 0.0 };
@@ -12,26 +14,20 @@ struct StringPhysicalParams
     double linearDensityKgPerM   { 0.0 };
     double bendingStiffnessNm2   { 0.0 };
     double detuneRatio           { 1.0 };
-    double sigma0                { 0.0 }; // s^-1  PROVISIONAL
-    double sigma1                { 0.0 }; // m²/s  PROVISIONAL
+    double sigma0                { 0.0 };
+    double sigma1                { 0.0 };
 };
 
-/**
- * Hammer / felt parameters.
- * Target: Stulov (1995) hereditary exponential kernel.
- * F = F0 * (u^p - eps * z),  tau * dz/dt = u^p - z
- * Current coefficients remain PROVISIONAL until instrument-fitted.
- */
 struct HammerFeltParams
 {
     double massKg                { 0.009 };
-    double f0Newtons             { 1.5e4 }; // PROVISIONAL force scale
-    double exponentP             { 2.8 };   // PROVISIONAL
-    double epsilon               { 0.95 };  // PROVISIONAL hysteresis depth
-    double tauSeconds            { 5.0e-6 }; // PROVISIONAL relaxation time
+    double f0Newtons             { 1.5e4 };
+    double exponentP             { 2.8 };
+    double epsilon               { 0.95 };
+    double tauSeconds            { 5.0e-6 };
     double maxForceNewtons       { 5000.0 };
     double contactPositionRatio  { 0.12 };
-    bool   enableFeltDissipation { true };  // false → conservative contact for energy tests
+    bool   enableFeltDissipation { true };
 };
 
 class CoupledPianoCourse
@@ -46,6 +42,9 @@ public:
                   const std::array<StringPhysicalParams, kMaxStrings>& strings,
                   int numStrings,
                   const HammerFeltParams& hammer);
+
+    /** Optional shared board (one-way force feed for now). */
+    void attachSoundboard (Soundboard* board, double normalizedKeyPosition);
 
     void reset();
     void noteOn (double hammerVelocityMetresPerSecond);
@@ -92,13 +91,16 @@ private:
 
     double hammerPos_ { 0.0 };
     double hammerVel_ { 0.0 };
-    double feltZ_     { 0.0 }; // Stulov memory state
+    double feltZ_     { 0.0 };
 
     double bridgePos_ { 0.0 };
     double bridgeVel_ { 0.0 };
     double bridgeMass_  { 0.12 };
     double bridgeOmega_ { 2.0 * 3.141592653589793 * 80.0 };
     double bridgeSigma_ { 0.65 };
+
+    Soundboard* board_ { nullptr };
+    double keyPosition_ { 0.5 };
 
     double lastBridgeDriveForce_ { 0.0 };
     double lastHammerForce_      { 0.0 };

@@ -1,4 +1,5 @@
 #include "physics/CoupledPianoCourse.h"
+#include "physics/Soundboard.h"
 
 #include <algorithm>
 #include <cmath>
@@ -57,6 +58,12 @@ bool CoupledPianoCourse::prepare (double sampleRateHz,
     return true;
 }
 
+void CoupledPianoCourse::attachSoundboard (Soundboard* board, double normalizedKeyPosition)
+{
+    board_ = board;
+    keyPosition_ = std::clamp (normalizedKeyPosition, 0.0, 1.0);
+}
+
 void CoupledPianoCourse::rebuildModes()
 {
     for (int s = 0; s < numStrings_; ++s)
@@ -64,12 +71,10 @@ void CoupledPianoCourse::rebuildModes()
         auto& st = strings_[static_cast<size_t>(s)];
         const auto& p = st.params;
         st.numModes = 0;
-
         if (p.lengthMetres <= 0.0 || p.linearDensityKgPerM <= 0.0)
             continue;
 
         const double modalMass = p.linearDensityKgPerM * p.lengthMetres * 0.5;
-
         for (int n = 1; n <= kMaxModesPerString; ++n)
         {
             const double omega = stiffOmega (p, n);
@@ -81,15 +86,12 @@ void CoupledPianoCourse::rebuildModes()
             mode.mass  = modalMass;
             mode.q = 0.0;
             mode.v = 0.0;
-
             const double k = n * kPi / p.lengthMetres;
             mode.sigma = p.sigma0 + p.sigma1 * k * k;
             if (! hammerParams_.enableFeltDissipation)
-                mode.sigma = 0.0; // lossless string modes for energy tests
-
+                mode.sigma = 0.0;
             mode.shapeAtContact = std::sin (n * kPi * hammerParams_.contactPositionRatio);
             mode.shapeAtBridge  = std::sin (n * kPi * 0.99);
-
             ++st.numModes;
         }
     }
@@ -108,7 +110,6 @@ void CoupledPianoCourse::reset()
     contactSamples_ = 0;
     active_ = false;
     releasing_ = false;
-
     for (int s = 0; s < numStrings_; ++s)
         for (int m = 0; m < strings_[static_cast<size_t>(s)].numModes; ++m)
         {
@@ -137,26 +138,21 @@ double CoupledPianoCourse::computeContactForce (double compression, double h)
 {
     if (compression <= 0.0)
     {
-        feltZ_ *= std::exp (-h / std::max (1e-12, hammerParams_.tauSeconds)); // relax toward 0
+        feltZ_ *= std::exp (-h / std::max (1e-12, hammerParams_.tauSeconds));
         return 0.0;
     }
 
     const double p = hammerParams_.exponentP;
     const double uPow = std::pow (compression, p);
-
-    // Exact exponential update for constant u^p over the step (first-order hold)
     const double tau = std::max (1e-12, hammerParams_.tauSeconds);
     const double a = std::exp (-h / tau);
     feltZ_ = a * feltZ_ + (1.0 - a) * uPow;
 
-    double F;
-    if (hammerParams_.enableFeltDissipation)
-        F = hammerParams_.f0Newtons * (uPow - hammerParams_.epsilon * feltZ_);
-    else
-        F = hammerParams_.f0Newtons * uPow; // conservative elastic for energy tests
+    double F = hammerParams_.enableFeltDissipation
+             ? hammerParams_.f0Newtons * (uPow - hammerParams_.epsilon * feltZ_)
+             : hammerParams_.f0Newtons * uPow;
 
-    F = std::clamp (F, 0.0, hammerParams_.maxForceNewtons);
-    return F;
+    return std::clamp (F, 0.0, hammerParams_.maxForceNewtons);
 }
 
 void CoupledPianoCourse::renderNextSample()
@@ -183,16 +179,12 @@ void CoupledPianoCourse::renderNextSample()
         const double compression = hammerPos_ - yContact;
         const double Fcontact = computeContactForce (compression, h);
         hammerForceAcc += Fcontact;
-        if (Fcontact > 0.0)
-            anyContact = true;
+        if (Fcontact > 0.0) anyContact = true;
         peakHammerForce_ = std::max (peakHammerForce_, Fcontact);
 
-        // Hammer
-        const double hammerAcc = -Fcontact / hammerParams_.massKg;
-        hammerVel_ += hammerAcc * h;
+        hammerVel_ += (-Fcontact / hammerParams_.massKg) * h;
         hammerPos_ += hammerVel_ * h;
 
-        // Strings – equal-and-opposite modal force
         const double forcePerString = Fcontact / std::max (1, numStrings_);
         for (int s = 0; s < numStrings_; ++s)
         {
@@ -201,14 +193,12 @@ void CoupledPianoCourse::renderNextSample()
             {
                 auto& mode = st.modes[static_cast<size_t>(m)];
                 const double fModal = forcePerString * mode.shapeAtContact;
-                // Semi-implicit style: damping and stiffness on current state
                 const double acc = (fModal / mode.mass) - mode.sigma * mode.v - mode.omega * mode.omega * mode.q;
                 mode.v += acc * h;
                 mode.q += mode.v * h;
             }
         }
 
-        // Bridge drive (PROVISIONAL single oscillator)
         double Fbridge = 0.0;
         for (int s = 0; s < numStrings_; ++s)
         {
@@ -222,9 +212,7 @@ void CoupledPianoCourse::renderNextSample()
         bridgeForceAcc += Fbridge;
 
         const double bSigma = hammerParams_.enableFeltDissipation ? bridgeSigma_ : 0.0;
-        const double bridgeAcc = (Fbridge / bridgeMass_)
-                               - bSigma * bridgeVel_
-                               - bridgeOmega_ * bridgeOmega_ * bridgePos_;
+        const double bridgeAcc = (Fbridge / bridgeMass_) - bSigma * bridgeVel_ - bridgeOmega_ * bridgeOmega_ * bridgePos_;
         bridgeVel_ += bridgeAcc * h;
         bridgePos_ += bridgeVel_ * h;
 
@@ -241,8 +229,10 @@ void CoupledPianoCourse::renderNextSample()
 
     lastHammerForce_ = hammerForceAcc / static_cast<double> (internalSubsteps_);
     lastBridgeDriveForce_ = bridgeForceAcc / static_cast<double> (internalSubsteps_);
-    if (anyContact)
-        ++contactSamples_;
+    if (anyContact) ++contactSamples_;
+
+    if (board_ != nullptr)
+        board_->addForce (lastBridgeDriveForce_, keyPosition_);
 
     if (releasing_ && storedEnergyJoules() < 1e-13)
         active_ = false;
@@ -250,18 +240,15 @@ void CoupledPianoCourse::renderNextSample()
 
 int CoupledPianoCourse::numModes (int stringIndex) const noexcept
 {
-    if (stringIndex < 0 || stringIndex >= numStrings_)
-        return 0;
+    if (stringIndex < 0 || stringIndex >= numStrings_) return 0;
     return strings_[static_cast<size_t>(stringIndex)].numModes;
 }
 
 double CoupledPianoCourse::modalFrequencyHz (int stringIndex, int modeIndex) const noexcept
 {
-    if (stringIndex < 0 || stringIndex >= numStrings_)
-        return 0.0;
+    if (stringIndex < 0 || stringIndex >= numStrings_) return 0.0;
     const auto& st = strings_[static_cast<size_t>(stringIndex)];
-    if (modeIndex < 0 || modeIndex >= st.numModes)
-        return 0.0;
+    if (modeIndex < 0 || modeIndex >= st.numModes) return 0.0;
     return st.modes[static_cast<size_t>(modeIndex)].omega / (2.0 * kPi);
 }
 
@@ -270,7 +257,6 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
     double E = 0.5 * hammerParams_.massKg * hammerVel_ * hammerVel_;
     E += 0.5 * bridgeMass_ * bridgeVel_ * bridgeVel_;
     E += 0.5 * bridgeMass_ * bridgeOmega_ * bridgeOmega_ * bridgePos_ * bridgePos_;
-
     for (int s = 0; s < numStrings_; ++s)
     {
         const auto& st = strings_[static_cast<size_t>(s)];

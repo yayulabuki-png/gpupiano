@@ -55,8 +55,7 @@ int main (int argc, char** argv)
         return 1;
 
     HammerFeltParams hammer;
-    hammer.massKg = PianoScale::hammerMassKg (midi);
-    hammer.contactPositionRatio = PianoScale::contactPositionRatio (midi);
+    PianoScale::fillHammerParams (midi, hammer);
 
     CoupledPianoCourse course;
     if (! course.prepare (sr, strings, n, hammer))
@@ -82,33 +81,34 @@ int main (int argc, char** argv)
 
         course.renderNextSample();
         board.renderNextSample();
-
-        const double x = board.radiationProxy();
-        out[static_cast<size_t> (i)] = static_cast<float> (x);
-        peak = std::max (peak, std::abs (x));
-        sumSq += x * x;
+        const float s = static_cast<float> (board.radiationProxy());
+        out[static_cast<size_t> (i)] = s;
+        peak = std::max (peak, std::abs (static_cast<double> (s)));
+        sumSq += static_cast<double> (s) * s;
         peakE = std::max (peakE, course.storedEnergyJoules());
         peakBridge = std::max (peakBridge, std::abs (course.bridgeDisplacement()));
     }
 
+    // Diagnostic peak normalize (NOT listening-approved)
+    if (peak > 1e-12)
+    {
+        const float g = static_cast<float> (0.5 / peak);
+        for (auto& x : out) x *= g;
+    }
+
+    const double rms = std::sqrt (sumSq / std::max (1, total));
     std::cout << "MIDI " << midi
               << " hammerMass " << hammer.massKg
               << " contactRatio " << hammer.contactPositionRatio
               << " peakF " << course.peakHammerForceNewtons()
               << " proxyPeak " << peak
-              << " rms " << std::sqrt (sumSq / std::max (1, total))
+              << " rms " << rms
               << " contact " << course.contactSampleCount()
               << " peakE " << peakE
               << " peakBridge " << peakBridge
               << " substeps " << course.internalSubsteps() << "\n";
 
-    if (peak > 1e-12)
-    {
-        const float g = 0.5f / static_cast<float> (peak);
-        for (float& s : out) s *= g;
-    }
-
-    writeWav16 ("diag_midi" + std::to_string (midi) + ".wav", out, sr);
+    writeWav16 ("bpbp1_diag_midi" + std::to_string (midi) + ".wav", out, sr);
     std::cout << "wrote diagnostic wav (NOT listening-approved)\n";
     return 0;
 }

@@ -30,7 +30,6 @@ bool MovingBridgeString::prepare (double sampleRateHz, const Params& params)
         const double omegaSq = (T / mu) * k2 + (EI / mu) * k2 * k2;
         omega_[i] = std::sqrt (std::max (0.0, omegaSq));
         modalMass_[i] = mu * L * 0.5;
-        // Inertial cross term from ∫ μ (x/L) sin(nπx/L) dx = μL (-1)^{n+1} / (nπ)
         cross_[i] = mu * L * ((n % 2 == 1) ? 1.0 : -1.0) / (n * kPi);
         sigma_[i] = p_.sigma0 + p_.sigma1 * k2;
         shapeC_[i] = std::sin (n * kPi * contactRatio_);
@@ -38,7 +37,6 @@ bool MovingBridgeString::prepare (double sampleRateHz, const Params& params)
         qDot_[i] = 0.0;
     }
 
-    // Endpoint mass contribution μL/3 + bridge mass
     bridgeMassEff_ = p_.bridgeMassKg + mu * L / 3.0;
 
     reset();
@@ -70,7 +68,7 @@ void MovingBridgeString::setHammer (double massKg, double velocity, double conta
 
 void MovingBridgeString::renderSubstep (double h)
 {
-    // Contact displacement: modal sum + linear bridge term
+    // Contact y including linear bridge term
     double yC = b_ * contactRatio_;
     for (int i = 0; i < nModes_; ++i)
         yC += q_[i] * shapeC_[i];
@@ -80,12 +78,20 @@ void MovingBridgeString::renderSubstep (double h)
     if (comp > 0.0)
         F = feltK_ * std::pow (comp, feltP_);
 
-    // Hammer
-    hammerVel_ += (-F / hammerMass_) * h;
-    hammerPos_ += hammerVel_ * h;
-
-    // Modal update (explicit staggered)
+    // Bridge force from current positions
     double Fbridge = 0.0;
+    const double L = p_.lengthMetres;
+    for (int i = 0; i < nModes_; ++i)
+    {
+        const double shapeB = std::sin ((i + 1) * kPi * 0.99);
+        Fbridge += modalMass_[i] * omega_[i] * omega_[i] * q_[i] * shapeB * 0.04;
+    }
+    if (L > 1e-9)
+        Fbridge += p_.tensionNewtons * b_ / (L * L);
+
+    // Symplectic Euler: velocities
+    hammerVel_ += (-F / hammerMass_) * h;
+
     for (int i = 0; i < nModes_; ++i)
     {
         const double fModal = F * shapeC_[i];
@@ -93,22 +99,18 @@ void MovingBridgeString::renderSubstep (double h)
                          - sigma_[i] * qDot_[i]
                          - omega_[i] * omega_[i] * q_[i];
         qDot_[i] += acc * h;
-        q_[i]    += qDot_[i] * h;
-
-        // Modal contribution to bridge force (PROVISIONAL residue scale)
-        Fbridge += modalMass_[i] * omega_[i] * omega_[i] * q_[i] * 0.03;
     }
-
-    // Linear slope tension term on the bridge end: ≈ T · (b / L²)
-    const double L = p_.lengthMetres;
-    if (L > 1e-9)
-        Fbridge += p_.tensionNewtons * b_ / (L * L);
 
     const double bAcc = (Fbridge / bridgeMassEff_)
                       - p_.bridgeSigma * bDot_
                       - p_.bridgeOmega * p_.bridgeOmega * b_;
     bDot_ += bAcc * h;
-    b_    += bDot_ * h;
+
+    // Positions
+    hammerPos_ += hammerVel_ * h;
+    b_ += bDot_ * h;
+    for (int i = 0; i < nModes_; ++i)
+        q_[i] += qDot_[i] * h;
 }
 
 double MovingBridgeString::storedEnergy() const noexcept

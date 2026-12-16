@@ -94,7 +94,8 @@ void CoupledPianoCourse::rebuildModes()
             if (! hammerParams_.enableFeltDissipation)
                 mode.sigma = 0.0;
             mode.shapeAtContact = std::sin (n * kPi * hammerParams_.contactPositionRatio);
-            mode.shapeAtBridge  = std::sin (n * kPi * 0.99);
+            // d/dx sin(nπx/L) at x=L = (nπ/L) cos(nπ) = (nπ/L)(-1)^n
+            mode.slopeAtBridge = (n * kPi / L) * ((n % 2 == 0) ? 1.0 : -1.0);
             mode.crossBridge = mu * L * ((n % 2 == 1) ? 1.0 : -1.0) / (n * kPi);
             ++st.numModes;
         }
@@ -190,31 +191,26 @@ void CoupledPianoCourse::renderNextSample()
 
         const double forcePerString = Fcontact / std::max (1, numStrings_);
 
-        // Bridge force: modal end tension residue + linear slope
-        // Residue scale chosen so bridge sees O(1–100) N for typical impacts (PROVISIONAL)
-        double FbridgeFromModes = 0.0;
-        double sumTensionSlope = 0.0;
-
+        // Vertical force on bridge ≈ Σ T · (dy/dx)|_{x=L}
+        // dy/dx = Σ q_n · slopeAtBridge + b/L
+        double Fbridge = 0.0;
         for (int s = 0; s < numStrings_; ++s)
         {
-            auto& st = strings_[static_cast<size_t>(s)];
+            const auto& st = strings_[static_cast<size_t>(s)];
             const auto& p = st.params;
             const double L = p.lengthMetres;
-            const double T = p.tensionNewtons;
+            if (L <= 1e-9) continue;
 
+            double slope = bridgePos_ / L;
             for (int m = 0; m < st.numModes; ++m)
-            {
-                const auto& mode = st.modes[static_cast<size_t>(m)];
-                FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q
-                                  * mode.shapeAtBridge * 0.15;
-            }
-            if (L > 1e-9)
-                sumTensionSlope += T / (L * L);
-        }
-        FbridgeFromModes += sumTensionSlope * bridgePos_;
-        bridgeForceAcc += FbridgeFromModes;
+                slope += st.modes[static_cast<size_t>(m)].q
+                       * st.modes[static_cast<size_t>(m)].slopeAtBridge;
 
-        // Symplectic Euler: velocities
+            Fbridge += p.tensionNewtons * slope;
+        }
+        bridgeForceAcc += Fbridge;
+
+        // Symplectic Euler velocities
         hammerVel_ += (-Fcontact / hammerParams_.massKg) * h;
 
         for (int s = 0; s < numStrings_; ++s)
@@ -238,7 +234,7 @@ void CoupledPianoCourse::renderNextSample()
             const auto& p = strings_[static_cast<size_t>(s)].params;
             meff += p.linearDensityKgPerM * p.lengthMetres / 3.0;
         }
-        const double bridgeAcc = (FbridgeFromModes / meff)
+        const double bridgeAcc = (Fbridge / meff)
                                - bSigma * bridgeVel_
                                - bridgeOmega_ * bridgeOmega_ * bridgePos_;
         bridgeVel_ += bridgeAcc * h;

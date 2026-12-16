@@ -5,7 +5,7 @@
 
 namespace gpupiano {
 
-class Soundboard; // forward
+class Soundboard;
 
 struct StringPhysicalParams
 {
@@ -21,8 +21,6 @@ struct StringPhysicalParams
 struct HammerFeltParams
 {
     double massKg                { 0.009 };
-    // Stulov-style instantaneous stiffness (compression in metres).
-    // PROVISIONAL – order chosen so peak force reaches tens–hundreds of N.
     double f0Newtons             { 4.0e10 };
     double exponentP             { 2.5 };
     double epsilon               { 0.9 };
@@ -73,7 +71,7 @@ private:
         double v     { 0.0 };
         double sigma { 0.0 };
         double shapeAtContact { 0.0 };
-        double shapeAtBridge  { 0.0 };
+        double slopeAtBridge  { 0.0 }; // dφ/dx at x=L = (nπ/L)(-1)^n
         double crossBridge    { 0.0 };
     };
 

@@ -3,6 +3,7 @@
 #include "physics/CoupledPianoCourse.h"
 #include "physics/PianoScale.h"
 #include "physics/Soundboard.h"
+#include "physics/AudioIOConfig.h"
 
 #include <array>
 #include <cstdint>
@@ -14,7 +15,12 @@ class PianoEngine
 public:
     static constexpr int kMaxVoices = 256; // design premise: 256-voice polyphony
 
+    // Design premises: 16/24/32-bit depth selectable; sample rate up to 384 kHz.
+    static constexpr double designMaxSampleRateHz() noexcept { return kMaxSampleRateHz; }
+    static constexpr double designMinSampleRateHz() noexcept { return kMinSampleRateHz; }
+
     bool prepare (double sampleRateHz, int numVoices = 256);
+    double sampleRateHz() const noexcept { return sampleRate_; }
     void reset();
 
     void noteOn (int midiNote, float velocity01);

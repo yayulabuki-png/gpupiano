@@ -4,8 +4,6 @@
 namespace gpupiano {
 
 namespace {
-
-// Helper to build one entry.
 ScaleEntry make (int midi, int nStr, double L, double T, double mu, double dCore)
 {
     ScaleEntry e;
@@ -17,106 +15,66 @@ ScaleEntry make (int midi, int nStr, double L, double T, double mu, double dCore
     e.coreDiameterMetres = dCore;
     return e;
 }
-
 } // namespace
 
-// ---------------------------------------------------------------------------
-// PROVISIONAL 88-key physical scale.
-//
-// Literature-informed order-of-magnitude estimates for a ~9-ft grand
-// (speaking lengths, tensions, linear densities).
-// NOT measured Estonia-Minion (or any named instrument) data.
-// Values chosen so that the ideal-string fundamental falls near equal-tempered
-// pitch; bending stiffness then produces natural inharmonicity.
-// Replace with a documented measured mensura before any acoustic claim.
-// ---------------------------------------------------------------------------
 const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
     std::array<ScaleEntry, kNumKeys> t {};
 
-    // A0–B0 (wound, 1 string)
     t[0]  = make (21, 1, 2.00, 1600.0, 0.040, 0.0018);
     t[1]  = make (22, 1, 1.95, 1580.0, 0.037, 0.0017);
     t[2]  = make (23, 1, 1.90, 1560.0, 0.034, 0.0016);
 
-    // C1–B1
     for (int i = 3; i <= 14; ++i)
     {
         const double frac = (i - 3) / 12.0;
         t[static_cast<size_t>(i)] = make (21 + i, 1,
-            1.85 - 0.28 * frac,
-            1550.0 - 80.0 * frac,
-            0.030 - 0.010 * frac,
-            0.00150 - 0.00025 * frac);
+            1.85 - 0.28 * frac, 1550.0 - 80.0 * frac,
+            0.030 - 0.010 * frac, 0.00150 - 0.00025 * frac);
     }
-
-    // C2–B2
     for (int i = 15; i <= 26; ++i)
     {
         const double frac = (i - 15) / 12.0;
         const int nStr = (i < 21) ? 1 : 2;
         t[static_cast<size_t>(i)] = make (21 + i, nStr,
-            1.55 - 0.32 * frac,
-            1450.0 - 100.0 * frac,
-            0.018 - 0.007 * frac,
-            0.00120 - 0.00020 * frac);
+            1.55 - 0.32 * frac, 1450.0 - 100.0 * frac,
+            0.018 - 0.007 * frac, 0.00120 - 0.00020 * frac);
     }
-
-    // C3–B3
     for (int i = 27; i <= 38; ++i)
     {
         const double frac = (i - 27) / 12.0;
         t[static_cast<size_t>(i)] = make (21 + i, 2,
-            1.20 - 0.28 * frac,
-            1300.0 - 80.0 * frac,
-            0.010 - 0.003 * frac,
-            0.00100 - 0.00012 * frac);
+            1.20 - 0.28 * frac, 1300.0 - 80.0 * frac,
+            0.010 - 0.003 * frac, 0.00100 - 0.00012 * frac);
     }
-
-    // C4–B4 — A4 midi 69 → index 48
     for (int i = 39; i <= 50; ++i)
     {
         const double frac = (i - 39) / 12.0;
         const int nStr = (i < 45) ? 2 : 3;
         t[static_cast<size_t>(i)] = make (21 + i, nStr,
-            0.78 - 0.18 * frac,
-            1100.0 - 60.0 * frac,
-            0.0058 - 0.0016 * frac,
-            0.00085 - 0.00008 * frac);
+            0.78 - 0.18 * frac, 1100.0 - 60.0 * frac,
+            0.0058 - 0.0016 * frac, 0.00085 - 0.00008 * frac);
     }
-
-    // C5–B5
     for (int i = 51; i <= 62; ++i)
     {
         const double frac = (i - 51) / 12.0;
         t[static_cast<size_t>(i)] = make (21 + i, 3,
-            0.55 - 0.14 * frac,
-            1000.0 - 50.0 * frac,
-            0.0038 - 0.0012 * frac,
-            0.00072 - 0.00007 * frac);
+            0.55 - 0.14 * frac, 1000.0 - 50.0 * frac,
+            0.0038 - 0.0012 * frac, 0.00072 - 0.00007 * frac);
     }
-
-    // C6–B6
     for (int i = 63; i <= 74; ++i)
     {
         const double frac = (i - 63) / 12.0;
         t[static_cast<size_t>(i)] = make (21 + i, 3,
-            0.40 - 0.10 * frac,
-            920.0 - 40.0 * frac,
-            0.0024 - 0.0008 * frac,
-            0.00062 - 0.00006 * frac);
+            0.40 - 0.10 * frac, 920.0 - 40.0 * frac,
+            0.0024 - 0.0008 * frac, 0.00062 - 0.00006 * frac);
     }
-
-    // C7–C8
     for (int i = 75; i <= 87; ++i)
     {
         const double frac = (i - 75) / 13.0;
         t[static_cast<size_t>(i)] = make (21 + i, 3,
-            0.28 - 0.08 * frac,
-            850.0 - 40.0 * frac,
-            0.0015 - 0.0006 * frac,
-            0.00052 - 0.00006 * frac);
+            0.28 - 0.08 * frac, 850.0 - 40.0 * frac,
+            0.0015 - 0.0006 * frac, 0.00052 - 0.00006 * frac);
     }
-
     return t;
 }();
 
@@ -129,19 +87,25 @@ const ScaleEntry* PianoScale::entryForMidi (int midiNote) noexcept
 
 double PianoScale::unisonSpreadCents (int midiNote) noexcept
 {
-    if (midiNote <= 50)
-        return 1.0;
+    if (midiNote <= 50) return 1.0;
     if (midiNote <= 89)
-        return 1.0 + (2.0 - 1.0) * (midiNote - 50) / (89.0 - 50.0);
-    return 2.0 + (5.0 - 2.0) * (midiNote - 89) / (108.0 - 89.0);
+        return 1.0 + (midiNote - 50) / (89.0 - 50.0);
+    return 2.0 + 3.0 * (midiNote - 89) / (108.0 - 89.0);
 }
 
 double PianoScale::hammerMassKg (int midiNote) noexcept
 {
-    // PROVISIONAL: ~11 g bass → ~5 g treble (typical order of magnitude)
     const double t = (midiNote - kLowestMidi)
                    / static_cast<double> (kHighestMidi - kLowestMidi);
     return 0.011 - 0.006 * t;
+}
+
+double PianoScale::contactPositionRatio (int midiNote) noexcept
+{
+    // PROVISIONAL: ~1/7 in bass → slightly larger fraction in treble
+    const double t = (midiNote - kLowestMidi)
+                   / static_cast<double> (kHighestMidi - kLowestMidi);
+    return 0.12 + 0.04 * t;
 }
 
 bool PianoScale::fillCourseParams (int midiNote,

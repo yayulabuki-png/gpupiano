@@ -98,6 +98,7 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
 
     HammerFeltParams hammer;
     hammer.massKg = PianoScale::hammerMassKg (midiNote);
+    hammer.contactPositionRatio = PianoScale::contactPositionRatio (midiNote);
 
     if (! voice.course.prepare (sampleRate_, strings, n, hammer))
         return;

@@ -25,7 +25,7 @@ public:
         double sigma { 0.0 };      // damping
         double q     { 0.0 };
         double v     { 0.0 };
-        double residue { 1.0 };    // force coupling strength at drive point
+        double baseResidue { 1.0 }; // force coupling strength baseline
         double radiationWeight { 0.0 }; // PROVISIONAL monopole weight
     };
 
@@ -51,6 +51,7 @@ private:
     int    nModes_ { 0 };
     std::array<Mode, kMaxModes> modes_ {};
     double pendingForce_ { 0.0 };
+    double pendingPos_ { 0.5 };
     double lastRadiation_ { 0.0 };
 };
 

@@ -31,7 +31,7 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
         m.omega = 2.0 * kPi * baseFreqs[i];
         m.mass  = 0.4 + 0.05 * i;          // PROVISIONAL
         m.sigma = (i == 0) ? 20.0 : 8.0;   // rough loss
-        m.residue = 1.0 / (1.0 + 0.1 * i);
+        m.baseResidue = 1.0 / (1.0 + 0.08 * i);
         // Crude radiation: favor mid modes, suppress very low / very high
         const double f = baseFreqs[i];
         m.radiationWeight = (f < 80.0) ? 0.05 : (f > 3000.0 ? 0.3 : 1.0);
@@ -46,6 +46,7 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
 void Soundboard::reset()
 {
     pendingForce_ = 0.0;
+    pendingPos_ = 0.5;
     lastRadiation_ = 0.0;
     for (int i = 0; i < nModes_; ++i)
     {
@@ -54,22 +55,27 @@ void Soundboard::reset()
     }
 }
 
-void Soundboard::addForce (double forceNewtons, double /*normalizedKeyPosition*/)
+void Soundboard::addForce (double forceNewtons, double normalizedKeyPosition)
 {
-    // Spatial residue variation omitted in this stub; force summed for now.
     pendingForce_ += forceNewtons;
+    pendingPos_ = std::clamp (normalizedKeyPosition, 0.0, 1.0);
 }
 
 void Soundboard::renderNextSample()
 {
     const double F = pendingForce_;
+    const double pos = pendingPos_;
     pendingForce_ = 0.0;
 
+    // Crude position-dependent residue: lower modes stronger near bass end,
+    // higher modes somewhat more even. PROVISIONAL, not measured mode shapes.
     double rad = 0.0;
     for (int i = 0; i < nModes_; ++i)
     {
         auto& m = modes_[static_cast<size_t>(i)];
-        const double acc = (F * m.residue / m.mass)
+        const double spatial = 0.6 + 0.4 * std::sin (kPi * (i + 1) * pos);
+        const double residue = m.baseResidue * spatial;
+        const double acc = (F * residue / m.mass)
                          - m.sigma * m.v
                          - m.omega * m.omega * m.q;
         m.v += acc * dt_;

@@ -18,6 +18,8 @@ public:
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlock (juce::AudioBuffer<double>&, juce::MidiBuffer&) override;
+    bool supportsDoublePrecisionProcessing() const override { return true; }
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -45,9 +47,17 @@ public:
         return true;
     }
 
+    // Host sample rate is accepted in [44.1 kHz, 384 kHz] at prepareToPlay.
+    // Bit depth preference (16/24/32) for host/device conversion metadata.
+    void setPreferredBitDepth (BitDepth bits) noexcept { preferredBitDepth_ = bits; }
+    BitDepth getPreferredBitDepth() const noexcept { return preferredBitDepth_; }
+    double currentSampleRateHz() const noexcept { return currentSampleRate_; }
+
 private:
     PianoEngine engine_;
     bool prepared_ { false };
+    double currentSampleRate_ { kDefaultSampleRateHz };
+    BitDepth preferredBitDepth_ { BitDepth::Bit32 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (bpbp1AudioProcessor)
 };

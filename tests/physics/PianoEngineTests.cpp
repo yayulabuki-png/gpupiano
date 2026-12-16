@@ -1,5 +1,5 @@
 /**
- * PianoEngine multi-voice smoke + 256-poly premise checks.
+ * PianoEngine multi-voice smoke + 256-poly + SR/bit-depth premise checks.
  * PROVISIONAL. Project remains FAILED.
  */
 
@@ -18,6 +18,20 @@ int main()
     std::cout << "=== PianoEngine multi-voice smoke (256-poly premise) ===\n";
 
     EXPECT_TRUE (PianoEngine::designMaxVoices() == 256);
+    EXPECT_TRUE (PianoEngine::designMaxSampleRateHz() == 384000.0);
+    EXPECT_TRUE (PianoEngine::designMinSampleRateHz() == 44100.0);
+    EXPECT_TRUE (isSupportedBitDepth (16));
+    EXPECT_TRUE (isSupportedBitDepth (24));
+    EXPECT_TRUE (isSupportedBitDepth (32));
+    EXPECT_TRUE (! isSupportedBitDepth (8));
+
+    {
+        PianoEngine reject;
+        EXPECT_TRUE (! reject.prepare (192000.0 * 3.0, 8)); // > 384 kHz
+        EXPECT_TRUE (! reject.prepare (22050.0, 8));         // < 44.1 kHz
+        EXPECT_TRUE (reject.prepare (384000.0, 8));
+        EXPECT_TRUE (reject.prepare (44100.0, 8));
+    }
 
     PianoEngine eng;
     EXPECT_TRUE (eng.prepare (48000.0, 256));
@@ -44,7 +58,6 @@ int main()
     EXPECT_TRUE (eng.activeVoiceCount() >= 1);
     EXPECT_TRUE (peakE > 0.0);
 
-    // Fill many voices (chromatic burst) — exercises 256 pool + steal path
     for (int midi = 21; midi <= 108; ++midi)
         eng.noteOn (midi, 0.5f);
 

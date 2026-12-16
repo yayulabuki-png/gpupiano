@@ -6,7 +6,8 @@ namespace bpbp1 {
 
 bool PianoEngine::prepare (double sampleRateHz, int numVoices)
 {
-    if (sampleRateHz <= 0.0)
+    // Accept design range [44.1 kHz, 384 kHz]
+    if (! isSupportedSampleRate (sampleRateHz))
         return false;
 
     sampleRate_ = sampleRateHz;

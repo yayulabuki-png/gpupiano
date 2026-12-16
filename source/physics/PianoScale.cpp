@@ -1,7 +1,7 @@
 #include "physics/PianoScale.h"
 #include <cmath>
 
-namespace gpupiano {
+namespace bpbp1 {
 
 namespace {
 ScaleEntry make (int midi, int nStr, double L, double T, double mu, double dCore)
@@ -105,6 +105,8 @@ double PianoScale::hammerMassKg (int midiNote) noexcept
 
 double PianoScale::contactPositionRatio (int midiNote) noexcept
 {
+    if (midiNote < kLowestMidi || midiNote > kHighestMidi)
+        return 0.12;
     const double t = (midiNote - kLowestMidi)
                    / static_cast<double> (kHighestMidi - kLowestMidi);
     return 0.12 + 0.04 * t;
@@ -148,4 +150,4 @@ bool PianoScale::fillCourseParams (int midiNote,
     return true;
 }
 
-} // namespace gpupiano
+} // namespace bpbp1

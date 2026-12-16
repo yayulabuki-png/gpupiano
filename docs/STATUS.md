@@ -12,32 +12,32 @@ Project and product name: **bpbp1**.
 |------|--------|
 | CMake + C++20 physics (`bpbp1_physics`) | Present |
 | `CoupledPianoCourse` + slope bridge + Stulov felt | Present (PROVISIONAL) |
-| `PianoScale` 88-key table | Present – **PROVISIONAL** |
+| `PianoScale` 88-key table | Present – **PROVISIONAL** (A4 f1 ≈ 441 Hz) |
 | Shared `Soundboard` + radiation proxy | Present (PROVISIONAL) |
 | `PianoEngine` multi-voice | Present |
 | Gate A tests | Passing |
-| Windows CI: physics + VST3 + Standalone (JUCE FetchContent 8.0.10) | Green |
-| Offline / chromatic diagnostics | Present (NOT listening-approved) |
+| Windows CI: physics + VST3 + Standalone | Green (JUCE FetchContent 8.0.10) |
+| Offline diagnostics | Present (NOT listening-approved) |
 | Measured scale / board admittance | Missing |
-| Full energy-work Gate C proof | Partial (bridge work accumulator) |
+| Full Gate C energy–work proof | Partial |
 | Gate F listening approval | None |
 
 ## Recent numbers (local, A4 / MIDI 69, v≈2–2.5 m/s)
 
-- f1 ≈ 403 Hz (closer to 440; still provisional mensura)
-- peakF ≈ 41–47 N (still below typical measured 100–1000 N)
-- contact ≈ 1.4–1.6 ms
-- lossless energy relative range ≈ 0.065
-- radiation proxyPeak ≈ 7 (diagnostic scale only)
+- f1 ≈ **440.8 Hz**
+- peakF ≈ 44–50 N (still below typical measured 100–1000 N)
+- contact ≈ 1.3 ms
+- lossless energy relative range ≈ 0.058
+- radiation proxyPeak ≈ 4–9 (diagnostic only)
 - peakBridge ≈ 0.2 mm
 
 ## Immediate next work
 
-1. Further felt / contact calibration toward measured force peaks without stretching contact duration.
-2. Tighten Gate C energy–work balance.
-3. Refine radiation efficiency vs frequency from literature.
-4. Continue mensura toward ET fundamentals with physical tension/density bounds.
-5. Optional: minimal editor UI for Standalone test listening (still not Gate F).
+1. Felt calibration toward higher measured peak force at realistic contact duration.
+2. Gate C energy–work tightening.
+3. Radiation efficiency vs frequency from literature.
+4. Extend mensura consistency across registers (bass/treble ET alignment).
+5. Standalone smoke listening path (not Gate F).
 
 ## Absolute rule
 

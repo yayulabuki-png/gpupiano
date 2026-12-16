@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace gpupiano {
+namespace bpbp1 {
 
 namespace {
 constexpr double kPi = 3.14159265358979323846;
@@ -94,7 +94,6 @@ void CoupledPianoCourse::rebuildModes()
             if (! hammerParams_.enableFeltDissipation)
                 mode.sigma = 0.0;
             mode.shapeAtContact = std::sin (n * kPi * hammerParams_.contactPositionRatio);
-            // d/dx sin(nπx/L) at x=L = (nπ/L) cos(nπ) = (nπ/L)(-1)^n
             mode.slopeAtBridge = (n * kPi / L) * ((n % 2 == 0) ? 1.0 : -1.0);
             mode.crossBridge = mu * L * ((n % 2 == 1) ? 1.0 : -1.0) / (n * kPi);
             ++st.numModes;
@@ -191,8 +190,6 @@ void CoupledPianoCourse::renderNextSample()
 
         const double forcePerString = Fcontact / std::max (1, numStrings_);
 
-        // Vertical force on bridge ≈ Σ T · (dy/dx)|_{x=L}
-        // dy/dx = Σ q_n · slopeAtBridge + b/L
         double Fbridge = 0.0;
         for (int s = 0; s < numStrings_; ++s)
         {
@@ -210,7 +207,6 @@ void CoupledPianoCourse::renderNextSample()
         }
         bridgeForceAcc += Fbridge;
 
-        // Symplectic Euler velocities
         hammerVel_ += (-Fcontact / hammerParams_.massKg) * h;
 
         for (int s = 0; s < numStrings_; ++s)
@@ -239,7 +235,6 @@ void CoupledPianoCourse::renderNextSample()
                                - bridgeOmega_ * bridgeOmega_ * bridgePos_;
         bridgeVel_ += bridgeAcc * h;
 
-        // Positions
         hammerPos_ += hammerVel_ * h;
         bridgePos_ += bridgeVel_ * h;
         for (int s = 0; s < numStrings_; ++s)
@@ -315,4 +310,4 @@ double CoupledPianoCourse::storedEnergyJoules() const noexcept
     return E;
 }
 
-} // namespace gpupiano
+} // namespace bpbp1

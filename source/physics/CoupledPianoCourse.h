@@ -21,28 +21,17 @@ struct StringPhysicalParams
 struct HammerFeltParams
 {
     double massKg                { 0.009 };
-    // Stulov-style instantaneous stiffness. With compression in metres and p≈2.8,
-    // F0 must be O(1e9–1e11) to produce peak forces of hundreds of newtons.
-    // PROVISIONAL – not fitted to a specific hammer.
-    double f0Newtons             { 8.0e9 };
-    double exponentP             { 2.8 };
-    double epsilon               { 0.95 };
-    double tauSeconds            { 5.0e-6 };
-    double maxForceNewtons       { 8000.0 };
+    // Stulov-style instantaneous stiffness (compression in metres).
+    // PROVISIONAL – order chosen so peak force reaches tens–hundreds of N.
+    double f0Newtons             { 4.0e10 };
+    double exponentP             { 2.5 };
+    double epsilon               { 0.9 };
+    double tauSeconds            { 8.0e-6 };
+    double maxForceNewtons       { 12000.0 };
     double contactPositionRatio  { 0.12 };
     bool   enableFeltDissipation { true };
 };
 
-/**
- * Coupled piano course: 1 shared hammer, 1..3 strings, 1 shared moving bridge.
- *
- * Displacement on each string:
- *   y(x,t) = Σ_n q_n(t) sin(n π x / L) + b(t) * (x / L)
- *
- * PROVISIONAL: symplectic Euler; energy balance is diagnostic only.
- * Stulov felt is rate-dependent exponential memory approximation.
- * Bridge admittance is a simple mass-spring, not measured.
- */
 class CoupledPianoCourse
 {
 public:
@@ -109,9 +98,9 @@ private:
 
     double bridgePos_ { 0.0 };
     double bridgeVel_ { 0.0 };
-    double bridgeMass_  { 0.08 };   // PROVISIONAL kg
-    double bridgeOmega_ { 2.0 * 3.141592653589793 * 90.0 };
-    double bridgeSigma_ { 0.8 };
+    double bridgeMass_  { 0.06 };
+    double bridgeOmega_ { 2.0 * 3.141592653589793 * 100.0 };
+    double bridgeSigma_ { 1.0 };
 
     Soundboard* board_ { nullptr };
     double keyPosition_ { 0.5 };

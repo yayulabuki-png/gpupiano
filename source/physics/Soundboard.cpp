@@ -30,17 +30,17 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
     {
         auto& m = modes_[static_cast<size_t>(i)];
         m.omega = 2.0 * kPi * baseFreqs[i];
-        m.mass  = 0.25 + 0.03 * i;
-        m.sigma = (i == 0) ? 25.0 : 10.0;
-        m.baseResidue = 1.0 / (1.0 + 0.06 * i);
+        m.mass  = 0.15 + 0.02 * i;
+        m.sigma = (i == 0) ? 30.0 : 12.0;
+        m.baseResidue = 1.0 / (1.0 + 0.05 * i);
 
         const double f = baseFreqs[i];
         if (f < 80.0)
-            m.radiationWeight = 0.04 + 0.3 * (f / 80.0);
+            m.radiationWeight = 0.05 + 0.35 * (f / 80.0);
         else if (f < 1500.0)
-            m.radiationWeight = 0.7 + 0.3 * ((f - 80.0) / 1420.0);
+            m.radiationWeight = 0.8 + 0.2 * ((f - 80.0) / 1420.0);
         else
-            m.radiationWeight = 1.0 * (3000.0 / (f + 1500.0));
+            m.radiationWeight = 1.0 * (2500.0 / (f + 1000.0));
 
         m.q = 0.0;
         m.v = 0.0;
@@ -89,8 +89,8 @@ void Soundboard::renderNextSample()
         rad += m.v * m.radiationWeight;
     }
 
-    // Larger provisional scale so diagnostic WAV is audible (still NOT Pa)
-    const double scaled = rad * 0.05;
+    // PROVISIONAL diagnostic scale – NOT calibrated sound pressure
+    const double scaled = rad * 0.5;
     const double out = scaled - hpState_;
     hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
     lastRadiation_ = out;

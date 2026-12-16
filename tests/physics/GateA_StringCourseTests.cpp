@@ -155,11 +155,16 @@ int main()
     {
         auto course = makeCourse (midi, hammer);
         const double f = course.modalFrequencyHz (0, 0);
+        const double et = 440.0 * std::pow (2.0, (midi - 69) / 12.0);
+        const double cents = (f > 0.0 && et > 0.0) ? 1200.0 * std::log2 (f / et) : 0.0;
         std::cout << "MIDI " << midi << " f1=" << f
+                  << " ET=" << et
+                  << " cents=" << cents
                   << " strings=" << course.numActiveStrings()
                   << " modes=" << course.numModes(0) << "\n";
         EXPECT_TRUE (f > 0.0);
         EXPECT_TRUE (course.numModes(0) >= 4);
+        EXPECT_TRUE (cents > -400.0 && cents < 400.0);
     }
 
     {

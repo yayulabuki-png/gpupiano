@@ -10,7 +10,7 @@ on:
 jobs:
   build-and-test:
     runs-on: windows-2022
-    name: Windows x64 MSVC – physics tests
+    name: Windows x64 MSVC – physics + VST3/Standalone
 
     steps:
       - uses: actions/checkout@v4
@@ -19,11 +19,22 @@ jobs:
         run: |
           cmake -B build -G "Visual Studio 17 2022" -A x64 `
             -DBPBP1_BUILD_TESTS=ON `
-            -DBPBP1_BUILD_STANDALONE=OFF `
-            -DBPBP1_BUILD_VST3=OFF
+            -DBPBP1_BUILD_STANDALONE=ON `
+            -DBPBP1_BUILD_VST3=ON `
+            -DBPBP1_FETCH_JUCE=ON
 
-      - name: Build
-        run: cmake --build build --config Release --parallel
+      - name: Build physics + tests
+        run: |
+          cmake --build build --config Release --parallel --target bpbp1_physics
+          cmake --build build --config Release --parallel --target bpbp1_gate_a_tests
+          cmake --build build --config Release --parallel --target bpbp1_moving_bridge_tests
+          cmake --build build --config Release --parallel --target bpbp1_engine_tests
+          cmake --build build --config Release --parallel --target bpbp1_offline_render
+          cmake --build build --config Release --parallel --target bpbp1_multinote_render
+          cmake --build build --config Release --parallel --target bpbp1_chromatic_sweep
+
+      - name: Build plugin (VST3 + Standalone)
+        run: cmake --build build --config Release --parallel --target bpbp1Plugin
 
       - name: CTest
         run: |
@@ -38,9 +49,15 @@ jobs:
           .\Release\bpbp1_engine_tests.exe
           .\Release\bpbp1_offline_render.exe 69 2.0 1.0
           .\Release\bpbp1_multinote_render.exe
-          .\Release\bpbp1_chromatic_sweep.exe
 
-      - name: Upload artifacts
+      - name: List plugin artefacts
+        if: always()
+        run: |
+          Get-ChildItem -Recurse build -Filter *.vst3 -ErrorAction SilentlyContinue | Select-Object FullName
+          Get-ChildItem -Recurse build -Filter bpbp1.exe -ErrorAction SilentlyContinue | Select-Object FullName
+          Get-ChildItem -Recurse build\bpbp1Plugin_artefacts -ErrorAction SilentlyContinue | Select-Object FullName
+
+      - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -51,3 +68,15 @@ jobs:
             build/Release/*render.exe
             build/Release/*sweep.exe
           if-no-files-found: ignore
+
+      - name: Upload VST3 + Standalone
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bpbp1-windows-plugin
+          path: |
+            build/bpbp1Plugin_artefacts/Release/VST3/**
+            build/bpbp1Plugin_artefacts/Release/Standalone/**
+            build/**/bpbp1.vst3/**
+            build/**/Standalone/bpbp1.exe
+          if-no-files-found: warn

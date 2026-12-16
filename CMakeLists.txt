@@ -9,13 +9,29 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(BPBP1_BUILD_TESTS "Build unit and integration tests" ON)
 option(BPBP1_BUILD_STANDALONE "Build standalone application" ON)
 option(BPBP1_BUILD_VST3 "Build VST3 plugin" ON)
+option(BPBP1_FETCH_JUCE "Fetch JUCE via FetchContent if libs/JUCE missing" ON)
 
 set(BPBP1_HAS_JUCE OFF)
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/JUCE/CMakeLists.txt")
+    message(STATUS "Using local JUCE at libs/JUCE")
     add_subdirectory(libs/JUCE)
     set(BPBP1_HAS_JUCE ON)
+elseif(BPBP1_FETCH_JUCE AND (BPBP1_BUILD_VST3 OR BPBP1_BUILD_STANDALONE))
+    message(STATUS "libs/JUCE not found – FetchContent JUCE 8.0.10")
+    include(FetchContent)
+    set(JUCE_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(JUCE_BUILD_EXTRAS OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+        JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG        8.0.10
+        GIT_SHALLOW    TRUE
+    )
+    FetchContent_MakeAvailable(JUCE)
+    set(BPBP1_HAS_JUCE ON)
 else()
-    message(WARNING "JUCE not found at libs/JUCE. Plugin/standalone targets skipped.")
+    message(WARNING "JUCE not available. Plugin/standalone targets skipped.")
 endif()
 
 add_library(bpbp1_physics STATIC
@@ -40,11 +56,19 @@ else()
 endif()
 
 if(BPBP1_HAS_JUCE AND (BPBP1_BUILD_VST3 OR BPBP1_BUILD_STANDALONE))
+    set(_bpbp1_formats "")
+    if(BPBP1_BUILD_VST3)
+        list(APPEND _bpbp1_formats VST3)
+    endif()
+    if(BPBP1_BUILD_STANDALONE)
+        list(APPEND _bpbp1_formats Standalone)
+    endif()
+
     juce_add_plugin(bpbp1Plugin
         COMPANY_NAME "bpbp1"
         PLUGIN_MANUFACTURER_CODE Bpbp
-        PLUGIN_CODE Bpbp
-        FORMATS VST3 Standalone
+        PLUGIN_CODE Bp01
+        FORMATS ${_bpbp1_formats}
         PRODUCT_NAME "bpbp1"
         IS_SYNTH TRUE
         NEEDS_MIDI_INPUT TRUE
@@ -60,10 +84,16 @@ if(BPBP1_HAS_JUCE AND (BPBP1_BUILD_VST3 OR BPBP1_BUILD_STANDALONE))
             source/plugin/PluginProcessor.h
     )
 
+    target_include_directories(bpbp1Plugin
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/source
+    )
+
     target_link_libraries(bpbp1Plugin
         PRIVATE
             bpbp1_physics
             juce::juce_audio_utils
+            juce::juce_audio_processors
         PUBLIC
             juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
@@ -75,6 +105,7 @@ if(BPBP1_HAS_JUCE AND (BPBP1_BUILD_VST3 OR BPBP1_BUILD_STANDALONE))
             JUCE_WEB_BROWSER=0
             JUCE_USE_CURL=0
             JUCE_VST3_CAN_REPLACE_VST2=0
+            JUCE_DISPLAY_SPLASH_SCREEN=0
     )
 endif()
 

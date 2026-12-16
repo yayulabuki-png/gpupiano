@@ -1,5 +1,3 @@
-#if __has_include(<juce_audio_processors/juce_audio_processors.h>)
-
 #include "plugin/PluginProcessor.h"
 
 namespace bpbp1 {
@@ -22,7 +20,7 @@ void bpbp1AudioProcessor::releaseResources()
 }
 
 void bpbp1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
-                                           juce::MidiBuffer& midi)
+                                        juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
@@ -63,5 +61,3 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new bpbp1::bpbp1AudioProcessor();
 }
-
-#endif

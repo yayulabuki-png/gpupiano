@@ -1,10 +1,8 @@
 #pragma once
 
 // JUCE AudioProcessor skeleton for bpbp1.
-// Only compiles when libs/JUCE is present.
+// Compiled only when juce_add_plugin target is enabled.
 // Project verdict remains FAILED until Gate F.
-
-#if __has_include(<juce_audio_processors/juce_audio_processors.h>)
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "physics/PianoEngine.h"
@@ -39,6 +37,14 @@ public:
     void getStateInformation (juce::MemoryBlock&) override {}
     void setStateInformation (const void*, int) override {}
 
+    bool isBusesLayoutSupported (const BusesLayout& layouts) const override
+    {
+        if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::mono()
+         && layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
+            return false;
+        return true;
+    }
+
 private:
     PianoEngine engine_;
     bool prepared_ { false };
@@ -47,5 +53,3 @@ private:
 };
 
 } // namespace bpbp1
-
-#endif

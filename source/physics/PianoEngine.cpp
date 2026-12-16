@@ -13,13 +13,16 @@ bool PianoEngine::prepare (double sampleRateHz, int numVoices)
     sampleRate_ = sampleRateHz;
     numVoices_  = std::clamp (numVoices, 1, kMaxVoices);
 
+    if (! voices_)
+        voices_ = std::make_unique<std::array<Voice, kMaxVoices>>();
+
     if (! board_.prepare (sampleRateHz, 16))
         return false;
 
     HammerFeltParams hammer;
     for (int v = 0; v < numVoices_; ++v)
     {
-        auto& voice = voices_[static_cast<size_t>(v)];
+        auto& voice = (*voices_)[static_cast<size_t>(v)];
         std::array<StringPhysicalParams, CoupledPianoCourse::kMaxStrings> strings {};
         int n = 0;
         PianoScale::fillCourseParams (60, strings, n);
@@ -39,23 +42,27 @@ void PianoEngine::reset()
 {
     board_.reset();
     lastRadiation_ = 0.0;
+    if (! voices_)
+        return;
     for (int v = 0; v < numVoices_; ++v)
     {
-        voices_[static_cast<size_t>(v)].course.reset();
-        voices_[static_cast<size_t>(v)].midiNote = -1;
-        voices_[static_cast<size_t>(v)].active = false;
-        voices_[static_cast<size_t>(v)].ageSamples = 0;
+        (*voices_)[static_cast<size_t>(v)].course.reset();
+        (*voices_)[static_cast<size_t>(v)].midiNote = -1;
+        (*voices_)[static_cast<size_t>(v)].active = false;
+        (*voices_)[static_cast<size_t>(v)].ageSamples = 0;
     }
 }
 
 int PianoEngine::findFreeVoice() const noexcept
 {
+    if (! voices_ || numVoices_ <= 0)
+        return 0;
     int freeIdx = -1;
     int oldestIdx = 0;
     int oldestAge = -1;
     for (int v = 0; v < numVoices_; ++v)
     {
-        const auto& voice = voices_[static_cast<size_t>(v)];
+        const auto& voice = (*voices_)[static_cast<size_t>(v)];
         if (! voice.active)
         {
             freeIdx = v;
@@ -72,9 +79,11 @@ int PianoEngine::findFreeVoice() const noexcept
 
 int PianoEngine::findVoiceByMidi (int midiNote) const noexcept
 {
+    if (! voices_)
+        return -1;
     for (int v = 0; v < numVoices_; ++v)
     {
-        const auto& voice = voices_[static_cast<size_t>(v)];
+        const auto& voice = (*voices_)[static_cast<size_t>(v)];
         if (voice.active && voice.midiNote == midiNote)
             return v;
     }
@@ -83,6 +92,8 @@ int PianoEngine::findVoiceByMidi (int midiNote) const noexcept
 
 void PianoEngine::noteOn (int midiNote, float velocity01)
 {
+    if (! voices_)
+        return;
     if (midiNote < PianoScale::kLowestMidi || midiNote > PianoScale::kHighestMidi)
         return;
 
@@ -90,7 +101,7 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
     if (idx < 0)
         idx = findFreeVoice();
 
-    auto& voice = voices_[static_cast<size_t>(idx)];
+    auto& voice = (*voices_)[static_cast<size_t>(idx)];
 
     std::array<StringPhysicalParams, CoupledPianoCourse::kMaxStrings> strings {};
     int n = 0;
@@ -120,14 +131,19 @@ void PianoEngine::noteOff (int midiNote)
     const int idx = findVoiceByMidi (midiNote);
     if (idx < 0)
         return;
-    voices_[static_cast<size_t>(idx)].course.noteOff();
+    (*voices_)[static_cast<size_t>(idx)].course.noteOff();
 }
 
 double PianoEngine::renderNextSample()
 {
+    if (! voices_)
+    {
+        lastRadiation_ = 0.0;
+        return 0.0;
+    }
     for (int v = 0; v < numVoices_; ++v)
     {
-        auto& voice = voices_[static_cast<size_t>(v)];
+        auto& voice = (*voices_)[static_cast<size_t>(v)];
         if (! voice.active)
             continue;
 
@@ -149,8 +165,10 @@ double PianoEngine::renderNextSample()
 int PianoEngine::activeVoiceCount() const noexcept
 {
     int count = 0;
+    if (! voices_)
+        return 0;
     for (int v = 0; v < numVoices_; ++v)
-        if (voices_[static_cast<size_t>(v)].active)
+        if ((*voices_)[static_cast<size_t>(v)].active)
             ++count;
     return count;
 }
@@ -158,9 +176,11 @@ int PianoEngine::activeVoiceCount() const noexcept
 double PianoEngine::totalStoredEnergy() const noexcept
 {
     double E = board_.storedEnergy();
+    if (! voices_)
+        return E;
     for (int v = 0; v < numVoices_; ++v)
     {
-        const auto& voice = voices_[static_cast<size_t>(v)];
+        const auto& voice = (*voices_)[static_cast<size_t>(v)];
         if (voice.active)
             E += voice.course.storedEnergyJoules();
     }

@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 
 namespace bpbp1 {
 
@@ -45,7 +46,8 @@ private:
 
     double sampleRate_ { 48000.0 };
     int    numVoices_  { 0 };
-    std::array<Voice, kMaxVoices> voices_ {};
+    // Heap pool: full 256-voice state is too large for stack frames
+    std::unique_ptr<std::array<Voice, kMaxVoices>> voices_;
     Soundboard board_;
     double lastRadiation_ { 0.0 };
 

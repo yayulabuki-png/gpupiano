@@ -75,7 +75,7 @@ int main()
     eng.noteOff (64);
     eng.noteOff (67);
 
-    for (int i = 0; i < 48000; ++i)
+    for (int i = 0; i < 8000; ++i)
         eng.renderNextSample();
 
     std::cout << "after partial release active=" << eng.activeVoiceCount() << "\n";

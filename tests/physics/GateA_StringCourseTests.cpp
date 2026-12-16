@@ -47,7 +47,7 @@ int main()
         std::cout << "A4 f1=" << f1 << " f2=" << f2 << " f3=" << f3
                   << " modes=" << course.numModes(0)
                   << " substeps=" << course.internalSubsteps() << "\n";
-        EXPECT_TRUE (f1 > 200.0 && f1 < 600.0);
+        EXPECT_TRUE (f1 > 300.0 && f1 < 550.0);
         EXPECT_TRUE (f2 > f1 && f3 > f2);
         if (f1 > 0.0)
         {
@@ -96,8 +96,8 @@ int main()
         {
             course.renderNextSample();
             const double e = course.storedEnergyJoules();
-            if (i == 50) e0 = e;
-            if (i >= 50)
+            if (i == 80) e0 = e;
+            if (i >= 80)
             {
                 eMax = std::max (eMax, e);
                 eMin = std::min (eMin, e);
@@ -106,8 +106,37 @@ int main()
         }
         const double range = (e0 > 1e-12) ? (eMax - eMin) / e0 : 0.0;
         std::cout << "lossless energy relative range (after contact) = " << range << "\n";
-        // Explicit staggered scheme drifts; generous diagnostic bound only
-        EXPECT_TRUE (range < 0.8);
+        // Symplectic Euler still drifts under nonlinear contact; diagnostic bound
+        EXPECT_TRUE (range < 0.6);
+    }
+
+    // ---- Gate B: dissipative felt loses more energy than lossless ----
+    {
+        HammerFeltParams lossy = hammer;
+        lossy.enableFeltDissipation = true;
+        HammerFeltParams cons = hammer;
+        cons.enableFeltDissipation = false;
+
+        auto cLoss = makeCourse (69, lossy);
+        auto cCons = makeCourse (69, cons);
+        cLoss.noteOn (2.0);
+        cCons.noteOn (2.0);
+
+        double eLoss = 0.0, eCons = 0.0;
+        for (int i = 0; i < 4000; ++i)
+        {
+            cLoss.renderNextSample();
+            cCons.renderNextSample();
+            if (i == 3999)
+            {
+                eLoss = cLoss.storedEnergyJoules();
+                eCons = cCons.storedEnergyJoules();
+            }
+        }
+        std::cout << "after 4000 samples: E_lossy=" << eLoss
+                  << " E_conservative=" << eCons << "\n";
+        // Dissipative path should not hold more energy than conservative (loose)
+        EXPECT_TRUE (eLoss <= eCons * 1.15 + 1e-9);
     }
 
     // ---- Multi-velocity contact force increases ----

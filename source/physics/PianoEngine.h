@@ -12,9 +12,9 @@ namespace bpbp1 {
 class PianoEngine
 {
 public:
-    static constexpr int kMaxVoices = 16;
+    static constexpr int kMaxVoices = 256; // design premise: 256-voice polyphony
 
-    bool prepare (double sampleRateHz, int numVoices = 12);
+    bool prepare (double sampleRateHz, int numVoices = 256);
     void reset();
 
     void noteOn (int midiNote, float velocity01);
@@ -23,6 +23,8 @@ public:
     double renderNextSample();
 
     int    activeVoiceCount() const noexcept;
+    int    maxVoices() const noexcept { return numVoices_; }
+    static constexpr int designMaxVoices() noexcept { return kMaxVoices; }
     double lastRadiation() const noexcept { return lastRadiation_; }
     double totalStoredEnergy() const noexcept;
 

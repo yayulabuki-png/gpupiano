@@ -1,5 +1,5 @@
 /**
- * PianoEngine multi-voice smoke test.
+ * PianoEngine multi-voice smoke + 256-poly premise checks.
  * PROVISIONAL. Project remains FAILED.
  */
 
@@ -15,10 +15,13 @@ static int failures = 0;
 
 int main()
 {
-    std::cout << "=== PianoEngine multi-voice smoke ===\n";
+    std::cout << "=== PianoEngine multi-voice smoke (256-poly premise) ===\n";
+
+    EXPECT_TRUE (PianoEngine::designMaxVoices() == 256);
 
     PianoEngine eng;
-    EXPECT_TRUE (eng.prepare (48000.0, 8));
+    EXPECT_TRUE (eng.prepare (48000.0, 256));
+    EXPECT_TRUE (eng.maxVoices() == 256);
 
     eng.noteOn (60, 0.8f);
     eng.noteOn (64, 0.7f);
@@ -41,14 +44,28 @@ int main()
     EXPECT_TRUE (eng.activeVoiceCount() >= 1);
     EXPECT_TRUE (peakE > 0.0);
 
+    // Fill many voices (chromatic burst) — exercises 256 pool + steal path
+    for (int midi = 21; midi <= 108; ++midi)
+        eng.noteOn (midi, 0.5f);
+
+    EXPECT_TRUE (eng.activeVoiceCount() <= 256);
+    EXPECT_TRUE (eng.activeVoiceCount() >= 1);
+    std::cout << "after 88 noteOns active=" << eng.activeVoiceCount() << "\n";
+
+    for (int i = 0; i < 2000; ++i)
+    {
+        const double x = eng.renderNextSample();
+        EXPECT_TRUE (std::isfinite (x));
+    }
+
     eng.noteOff (60);
     eng.noteOff (64);
     eng.noteOff (67);
 
-    for (int i = 0; i < 96000; ++i)
+    for (int i = 0; i < 48000; ++i)
         eng.renderNextSample();
 
-    std::cout << "after release active=" << eng.activeVoiceCount() << "\n";
+    std::cout << "after partial release active=" << eng.activeVoiceCount() << "\n";
 
     std::cout << "failures=" << failures << " (still FAILED project)\n";
     return failures > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

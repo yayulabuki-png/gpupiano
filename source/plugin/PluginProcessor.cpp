@@ -10,7 +10,8 @@ bpbp1AudioProcessor::bpbp1AudioProcessor()
 
 void bpbp1AudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*/)
 {
-    prepared_ = engine_.prepare (sampleRate, 12);
+    // Design premise: 256-voice polyphony (pre-allocated pool)
+    prepared_ = engine_.prepare (sampleRate, 256);
 }
 
 void bpbp1AudioProcessor::releaseResources()

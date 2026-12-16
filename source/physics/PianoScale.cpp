@@ -46,16 +46,16 @@ const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
             1.20 - 0.28 * frac, 1300.0 - 80.0 * frac,
             0.010 - 0.003 * frac, 0.00100 - 0.00012 * frac);
     }
-    // C4–B4 — aim ideal f0 near ET; A4 (index 48) ~440 Hz region
+    // C4–B4 — PROVISIONAL mensura; target ideal f0 nearer ET (A4 ~440)
     for (int i = 39; i <= 50; ++i)
     {
         const double frac = (i - 39) / 12.0;
         const int nStr = (i < 45) ? 2 : 3;
         t[static_cast<size_t>(i)] = make (21 + i, nStr,
-            0.68 - 0.14 * frac,
-            1200.0 - 50.0 * frac,
-            0.0048 - 0.0012 * frac,
-            0.00080 - 0.00007 * frac);
+            0.72 - 0.12 * frac,
+            1180.0 - 40.0 * frac,
+            0.0052 - 0.0010 * frac,
+            0.00082 - 0.00006 * frac);
     }
     for (int i = 51; i <= 62; ++i)
     {

@@ -10,11 +10,10 @@ on:
 jobs:
   build-and-test:
     runs-on: windows-2022
-    name: Windows x64 MSVC – physics + Gate A
+    name: Windows x64 MSVC – physics tests
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Configure
         run: |
@@ -26,23 +25,25 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
 
-      - name: Run Gate A / B tests
+      - name: CTest
         run: |
           cd build
           ctest -C Release -V --output-on-failure
-          .\Release\gpupiano_gate_a_tests.exe
 
-      - name: Offline A4 diagnostic render
+      - name: Direct diagnostics
         run: |
           cd build
-          .\Release\gpupiano_offline_render.exe 69 2.0 1.5
+          .\Release\gpupiano_gate_a_tests.exe
+          .\Release\gpupiano_moving_bridge_tests.exe
+          .\Release\gpupiano_offline_render.exe 69 2.0 1.0
 
-      - name: Upload diagnostics
+      - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: diagnostics
           path: |
             build/Release/*.wav
-            build/Release/*.exe
+            build/Release/*tests.exe
+            build/Release/*render.exe
           if-no-files-found: ignore

@@ -19,6 +19,7 @@ endif()
 add_library(gpupiano_physics STATIC
     source/physics/CoupledPianoCourse.cpp
     source/physics/PianoScale.cpp
+    source/physics/MovingBridgeString.cpp
 )
 
 target_include_directories(gpupiano_physics
@@ -42,6 +43,12 @@ if(GPUPIANO_BUILD_TESTS)
     )
     target_link_libraries(gpupiano_gate_a_tests PRIVATE gpupiano_physics)
     add_test(NAME GateA_StringCourse COMMAND gpupiano_gate_a_tests)
+
+    add_executable(gpupiano_moving_bridge_tests
+        tests/physics/MovingBridgeStringTests.cpp
+    )
+    target_link_libraries(gpupiano_moving_bridge_tests PRIVATE gpupiano_physics)
+    add_test(NAME MovingBridgeString COMMAND gpupiano_moving_bridge_tests)
 
     add_executable(gpupiano_offline_render
         tests/diagnostics/OfflineRenderMain.cpp

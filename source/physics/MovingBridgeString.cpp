@@ -2,7 +2,7 @@
 #include <cmath>
 #include <algorithm>
 
-namespace gpupiano {
+namespace bpbp1 {
 
 namespace {
 constexpr double kPi = 3.14159265358979323846;
@@ -68,7 +68,6 @@ void MovingBridgeString::setHammer (double massKg, double velocity, double conta
 
 void MovingBridgeString::renderSubstep (double h)
 {
-    // Contact y including linear bridge term
     double yC = b_ * contactRatio_;
     for (int i = 0; i < nModes_; ++i)
         yC += q_[i] * shapeC_[i];
@@ -78,7 +77,6 @@ void MovingBridgeString::renderSubstep (double h)
     if (comp > 0.0)
         F = feltK_ * std::pow (comp, feltP_);
 
-    // Bridge force from current positions
     double Fbridge = 0.0;
     const double L = p_.lengthMetres;
     for (int i = 0; i < nModes_; ++i)
@@ -89,7 +87,6 @@ void MovingBridgeString::renderSubstep (double h)
     if (L > 1e-9)
         Fbridge += p_.tensionNewtons * b_ / (L * L);
 
-    // Symplectic Euler: velocities
     hammerVel_ += (-F / hammerMass_) * h;
 
     for (int i = 0; i < nModes_; ++i)
@@ -106,7 +103,6 @@ void MovingBridgeString::renderSubstep (double h)
                       - p_.bridgeOmega * p_.bridgeOmega * b_;
     bDot_ += bAcc * h;
 
-    // Positions
     hammerPos_ += hammerVel_ * h;
     b_ += bDot_ * h;
     for (int i = 0; i < nModes_; ++i)
@@ -133,4 +129,4 @@ double MovingBridgeString::modalFrequencyHz (int modeIndex) const noexcept
     return omega_[modeIndex] / (2.0 * kPi);
 }
 
-} // namespace gpupiano
+} // namespace bpbp1

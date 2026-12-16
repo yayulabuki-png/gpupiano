@@ -20,6 +20,7 @@ add_library(gpupiano_physics STATIC
     source/physics/CoupledPianoCourse.cpp
     source/physics/PianoScale.cpp
     source/physics/MovingBridgeString.cpp
+    source/physics/Soundboard.cpp
 )
 
 target_include_directories(gpupiano_physics

@@ -46,16 +46,16 @@ const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
             1.20 - 0.28 * frac, 1300.0 - 80.0 * frac,
             0.010 - 0.003 * frac, 0.00100 - 0.00012 * frac);
     }
-    // C4–B4 — PROVISIONAL mensura; target ideal f0 nearer ET (A4 ~440)
+    // C4–B4 — PROVISIONAL; ideal f0 near ET (A4 index 48 → ~440 Hz)
     for (int i = 39; i <= 50; ++i)
     {
         const double frac = (i - 39) / 12.0;
         const int nStr = (i < 45) ? 2 : 3;
         t[static_cast<size_t>(i)] = make (21 + i, nStr,
-            0.72 - 0.12 * frac,
-            1180.0 - 40.0 * frac,
-            0.0052 - 0.0010 * frac,
-            0.00082 - 0.00006 * frac);
+            0.70 - 0.12 * frac,
+            1220.0 - 25.0 * frac,
+            0.0046 - 0.0006 * frac,
+            0.00080 - 0.00005 * frac);
     }
     for (int i = 51; i <= 62; ++i)
     {
@@ -98,6 +98,8 @@ double PianoScale::unisonSpreadCents (int midiNote) noexcept
 
 double PianoScale::hammerMassKg (int midiNote) noexcept
 {
+    if (midiNote < kLowestMidi || midiNote > kHighestMidi)
+        return 0.009;
     const double t = (midiNote - kLowestMidi)
                    / static_cast<double> (kHighestMidi - kLowestMidi);
     return 0.011 - 0.006 * t;

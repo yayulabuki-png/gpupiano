@@ -76,7 +76,9 @@ int main()
                   << " peakF=" << course.peakHammerForceNewtons()
                   << " contactIn10ms=" << contactInWindow
                   << " peakBridge=" << peakBridge
-                  << " bridgeWork=" << course.cumulativeBridgeWork() << "\n";
+                  << " bridgeWork=" << course.cumulativeBridgeWork()
+                  << " hammerWork=" << course.cumulativeHammerWork() << "\n";
+        EXPECT_TRUE (std::isfinite (course.cumulativeHammerWork()));
         EXPECT_TRUE (peakE > 0.0);
         EXPECT_TRUE (course.peakHammerForceNewtons() > 0.0);
         EXPECT_TRUE (contactInWindow > 5);

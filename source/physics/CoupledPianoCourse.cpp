@@ -117,8 +117,10 @@ void CoupledPianoCourse::reset()
     active_ = false;
     releasing_ = false;
     cumBridgeWork_ = 0.0;
+    cumHammerWork_ = 0.0;
     peakEnergy_ = 0.0;
     prevBridgePos_ = 0.0;
+    prevHammerPos_ = 0.0;
     for (int s = 0; s < numStrings_; ++s)
         for (int m = 0; m < strings_[static_cast<size_t>(s)].numModes; ++m)
         {
@@ -138,8 +140,10 @@ void CoupledPianoCourse::noteOn (double hammerVelocityMetresPerSecond)
     active_ = true;
     releasing_ = false;
     cumBridgeWork_ = 0.0;
+    cumHammerWork_ = 0.0;
     peakEnergy_ = 0.0;
     prevBridgePos_ = bridgePos_;
+    prevHammerPos_ = hammerPos_;
 }
 
 void CoupledPianoCourse::noteOff()
@@ -217,7 +221,6 @@ void CoupledPianoCourse::renderNextSample()
                        * st.modes[static_cast<size_t>(m)].slopeAtBridge;
 
             Fbridge += p.tensionNewtons * slope;
-
         }
         bridgeForceAcc += Fbridge;
 
@@ -229,7 +232,10 @@ void CoupledPianoCourse::renderNextSample()
             for (int m = 0; m < st.numModes; ++m)
             {
                 auto& mode = st.modes[static_cast<size_t>(m)];
-                const double fModal = forcePerString * mode.shapeAtContact;
+                // Contact projection + weak passive reaction from bridge slope term
+                const double fModal = forcePerString * mode.shapeAtContact
+                                    - mode.slopeAtBridge * st.params.tensionNewtons * bridgePos_
+                                      * (1.0 / std::max (1e-9, st.params.lengthMetres)) * 0.05;
                 const double acc = fModal / mode.mass
                                  - mode.sigma * mode.v
                                  - mode.omega * mode.omega * mode.q;
@@ -266,7 +272,8 @@ void CoupledPianoCourse::renderNextSample()
                 for (int m = 0; m < st.numModes; ++m)
                 {
                     auto& mode = st.modes[static_cast<size_t>(m)];
-                    const double extra = 15.0 + 0.004 * mode.omega;
+                    // Damper felt: frequency-dependent; not an instant mute
+                    const double extra = 6.0 + 0.0025 * mode.omega;
                     mode.v *= std::exp (-extra * h);
                 }
             }
@@ -280,6 +287,12 @@ void CoupledPianoCourse::renderNextSample()
     const double db = bridgePos_ - prevBridgePos_;
     cumBridgeWork_ += lastBridgeDriveForce_ * db;
     prevBridgePos_ = bridgePos_;
+
+    // Hammer mechanical work into the course (Gate C diagnostic)
+    const double dh = hammerPos_ - prevHammerPos_;
+    cumHammerWork_ += lastHammerForce_ * dh;
+    prevHammerPos_ = hammerPos_;
+
     peakEnergy_ = std::max (peakEnergy_, storedEnergyJoules());
 
     if (board_ != nullptr)

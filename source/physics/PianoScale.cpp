@@ -15,68 +15,58 @@ ScaleEntry make (int midi, int nStr, double L, double T, double mu, double dCore
     e.coreDiameterMetres = dCore;
     return e;
 }
+
+// PROVISIONAL mensura: ideal flexible-string f0 ≈ equal temperament.
+// Stiffness will raise actual modal f1 slightly. Not a measured scale.
+double etHz (int midi)
+{
+    return 440.0 * std::pow (2.0, (midi - 69) / 12.0);
+}
 } // namespace
 
 const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
     std::array<ScaleEntry, kNumKeys> t {};
 
-    t[0]  = make (21, 1, 2.00, 1600.0, 0.040, 0.0018);
-    t[1]  = make (22, 1, 1.95, 1580.0, 0.037, 0.0017);
-    t[2]  = make (23, 1, 1.90, 1560.0, 0.034, 0.0016);
+    for (int i = 0; i < kNumKeys; ++i)
+    {
+        const int midi = kLowestMidi + i;
+        const double f = etHz (midi);
+        const double u = (midi - kLowestMidi) / static_cast<double> (kHighestMidi - kLowestMidi);
 
-    for (int i = 3; i <= 14; ++i)
-    {
-        const double frac = (i - 3) / 12.0;
-        t[static_cast<size_t>(i)] = make (21 + i, 1,
-            1.85 - 0.28 * frac, 1550.0 - 80.0 * frac,
-            0.030 - 0.010 * frac, 0.00150 - 0.00025 * frac);
-    }
-    for (int i = 15; i <= 26; ++i)
-    {
-        const double frac = (i - 15) / 12.0;
-        const int nStr = (i < 21) ? 1 : 2;
-        t[static_cast<size_t>(i)] = make (21 + i, nStr,
-            1.55 - 0.32 * frac, 1450.0 - 100.0 * frac,
-            0.018 - 0.007 * frac, 0.00120 - 0.00020 * frac);
-    }
-    for (int i = 27; i <= 38; ++i)
-    {
-        const double frac = (i - 27) / 12.0;
-        t[static_cast<size_t>(i)] = make (21 + i, 2,
-            1.20 - 0.28 * frac, 1300.0 - 80.0 * frac,
-            0.010 - 0.003 * frac, 0.00100 - 0.00012 * frac);
-    }
-    // C4–B4 — PROVISIONAL; ideal f0 near ET (A4 index 48 → ~440 Hz)
-    for (int i = 39; i <= 50; ++i)
-    {
-        const double frac = (i - 39) / 12.0;
-        const int nStr = (i < 45) ? 2 : 3;
-        t[static_cast<size_t>(i)] = make (21 + i, nStr,
-            0.70 - 0.12 * frac,
-            1220.0 - 25.0 * frac,
-            0.0046 - 0.0006 * frac,
-            0.00080 - 0.00005 * frac);
-    }
-    for (int i = 51; i <= 62; ++i)
-    {
-        const double frac = (i - 51) / 12.0;
-        t[static_cast<size_t>(i)] = make (21 + i, 3,
-            0.50 - 0.12 * frac, 1050.0 - 40.0 * frac,
-            0.0032 - 0.0010 * frac, 0.00070 - 0.00006 * frac);
-    }
-    for (int i = 63; i <= 74; ++i)
-    {
-        const double frac = (i - 63) / 12.0;
-        t[static_cast<size_t>(i)] = make (21 + i, 3,
-            0.36 - 0.09 * frac, 950.0 - 35.0 * frac,
-            0.0021 - 0.0007 * frac, 0.00060 - 0.00005 * frac);
-    }
-    for (int i = 75; i <= 87; ++i)
-    {
-        const double frac = (i - 75) / 13.0;
-        t[static_cast<size_t>(i)] = make (21 + i, 3,
-            0.25 - 0.07 * frac, 880.0 - 35.0 * frac,
-            0.0013 - 0.0005 * frac, 0.00050 - 0.00005 * frac);
+        double L = 0.0;
+        if (midi < 40)
+            L = 2.05 - 0.025 * (midi - 21);
+        else if (midi < 60)
+            L = 1.55 - 0.035 * (midi - 40);
+        else if (midi < 80)
+            L = 0.85 - 0.025 * (midi - 60);
+        else
+            L = 0.35 - 0.010 * (midi - 80);
+        if (L < 0.05) L = 0.05;
+
+        int nStr = 3;
+        if (midi < 33) nStr = 1;
+        else if (midi < 45) nStr = 2;
+
+        double T = 1500.0 - 700.0 * u;
+        if (T < 600.0) T = 600.0;
+        if (T > 1600.0) T = 1600.0;
+
+        double mu = T / ((2.0 * L * f) * (2.0 * L * f));
+        if (mu > 0.05) mu = 0.05;
+        if (mu < 0.0003) mu = 0.0003;
+        T = mu * (2.0 * L * f) * (2.0 * L * f);
+        if (T < 500.0) T = 500.0;
+        if (T > 1800.0) T = 1800.0;
+        mu = T / ((2.0 * L * f) * (2.0 * L * f));
+
+        // Plain-wire equivalent core diameter (PROVISIONAL)
+        const double r = std::sqrt (mu / (7800.0 * 3.14159265358979323846));
+        double dCore = 2.0 * r * (midi > 50 ? 0.6 : 0.9);
+        if (dCore < 0.00035) dCore = 0.00035;
+        if (dCore > 0.0025) dCore = 0.0025;
+
+        t[static_cast<size_t> (i)] = make (midi, nStr, L, T, mu, dCore);
     }
     return t;
 }();

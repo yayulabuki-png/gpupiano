@@ -12,32 +12,30 @@ Project and product name: **bpbp1**.
 |------|--------|
 | CMake + C++20 physics (`bpbp1_physics`) | Present |
 | `CoupledPianoCourse` + slope bridge + Stulov felt | Present (PROVISIONAL) |
-| `PianoScale` 88-key table | Present – **PROVISIONAL** (A4 f1 ≈ 441 Hz) |
+| `PianoScale` 88-key | Present – **PROVISIONAL ET-aligned** |
 | Shared `Soundboard` + radiation proxy | Present (PROVISIONAL) |
 | `PianoEngine` multi-voice | Present |
 | Gate A tests | Passing |
-| Windows CI: physics + VST3 + Standalone | Green (JUCE FetchContent 8.0.10) |
+| Windows CI: physics + VST3 + Standalone | Configured |
 | Offline diagnostics | Present (NOT listening-approved) |
 | Measured scale / board admittance | Missing |
 | Full Gate C energy–work proof | Partial |
 | Gate F listening approval | None |
 
-## Recent numbers (local, A4 / MIDI 69, v≈2–2.5 m/s)
+## Recent numbers (local)
 
-- f1 ≈ **440.8 Hz**
-- peakF ≈ 44–50 N (still below typical measured 100–1000 N)
+- A4 f1 ≈ **439.8 Hz** (~ −0.7 cent)
+- A0…C8 ideal-scale f1 within ~2 cents of ET (modal, with stiffness)
+- peakF ≈ 43–49 N at v≈2–2.5 m/s (still low vs measured)
 - contact ≈ 1.3 ms
-- lossless energy relative range ≈ 0.058
-- radiation proxyPeak ≈ 4–9 (diagnostic only)
-- peakBridge ≈ 0.2 mm
+- lossless energy relative range ≈ 0.056
 
 ## Immediate next work
 
-1. Felt calibration toward higher measured peak force at realistic contact duration.
-2. Gate C energy–work tightening.
-3. Radiation efficiency vs frequency from literature.
-4. Extend mensura consistency across registers (bass/treble ET alignment).
-5. Standalone smoke listening path (not Gate F).
+1. Felt / contact force toward measured peaks.
+2. Gate C energy–work.
+3. Radiation efficiency curves.
+4. Measured mensura when available.
 
 ## Absolute rule
 

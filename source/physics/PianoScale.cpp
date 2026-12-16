@@ -46,34 +46,37 @@ const std::array<ScaleEntry, PianoScale::kNumKeys> PianoScale::table_ = [] {
             1.20 - 0.28 * frac, 1300.0 - 80.0 * frac,
             0.010 - 0.003 * frac, 0.00100 - 0.00012 * frac);
     }
+    // C4–B4 — aim ideal f0 near ET; A4 (index 48) ~440 Hz region
     for (int i = 39; i <= 50; ++i)
     {
         const double frac = (i - 39) / 12.0;
         const int nStr = (i < 45) ? 2 : 3;
         t[static_cast<size_t>(i)] = make (21 + i, nStr,
-            0.78 - 0.18 * frac, 1100.0 - 60.0 * frac,
-            0.0058 - 0.0016 * frac, 0.00085 - 0.00008 * frac);
+            0.68 - 0.14 * frac,
+            1200.0 - 50.0 * frac,
+            0.0048 - 0.0012 * frac,
+            0.00080 - 0.00007 * frac);
     }
     for (int i = 51; i <= 62; ++i)
     {
         const double frac = (i - 51) / 12.0;
         t[static_cast<size_t>(i)] = make (21 + i, 3,
-            0.55 - 0.14 * frac, 1000.0 - 50.0 * frac,
-            0.0038 - 0.0012 * frac, 0.00072 - 0.00007 * frac);
+            0.50 - 0.12 * frac, 1050.0 - 40.0 * frac,
+            0.0032 - 0.0010 * frac, 0.00070 - 0.00006 * frac);
     }
     for (int i = 63; i <= 74; ++i)
     {
         const double frac = (i - 63) / 12.0;
         t[static_cast<size_t>(i)] = make (21 + i, 3,
-            0.40 - 0.10 * frac, 920.0 - 40.0 * frac,
-            0.0024 - 0.0008 * frac, 0.00062 - 0.00006 * frac);
+            0.36 - 0.09 * frac, 950.0 - 35.0 * frac,
+            0.0021 - 0.0007 * frac, 0.00060 - 0.00005 * frac);
     }
     for (int i = 75; i <= 87; ++i)
     {
         const double frac = (i - 75) / 13.0;
         t[static_cast<size_t>(i)] = make (21 + i, 3,
-            0.28 - 0.08 * frac, 850.0 - 40.0 * frac,
-            0.0015 - 0.0006 * frac, 0.00052 - 0.00006 * frac);
+            0.25 - 0.07 * frac, 880.0 - 35.0 * frac,
+            0.0013 - 0.0005 * frac, 0.00050 - 0.00005 * frac);
     }
     return t;
 }();
@@ -102,7 +105,6 @@ double PianoScale::hammerMassKg (int midiNote) noexcept
 
 double PianoScale::contactPositionRatio (int midiNote) noexcept
 {
-    // PROVISIONAL: ~1/7 in bass → slightly larger fraction in treble
     const double t = (midiNote - kLowestMidi)
                    / static_cast<double> (kHighestMidi - kLowestMidi);
     return 0.12 + 0.04 * t;

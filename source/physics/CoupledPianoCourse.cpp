@@ -74,7 +74,10 @@ void CoupledPianoCourse::rebuildModes()
         if (p.lengthMetres <= 0.0 || p.linearDensityKgPerM <= 0.0)
             continue;
 
-        const double modalMass = p.linearDensityKgPerM * p.lengthMetres * 0.5;
+        const double L = p.lengthMetres;
+        const double mu = p.linearDensityKgPerM;
+        const double modalMass = mu * L * 0.5;
+
         for (int n = 1; n <= kMaxModesPerString; ++n)
         {
             const double omega = stiffOmega (p, n);
@@ -86,12 +89,13 @@ void CoupledPianoCourse::rebuildModes()
             mode.mass  = modalMass;
             mode.q = 0.0;
             mode.v = 0.0;
-            const double k = n * kPi / p.lengthMetres;
+            const double k = n * kPi / L;
             mode.sigma = p.sigma0 + p.sigma1 * k * k;
             if (! hammerParams_.enableFeltDissipation)
                 mode.sigma = 0.0;
             mode.shapeAtContact = std::sin (n * kPi * hammerParams_.contactPositionRatio);
-            mode.shapeAtBridge  = std::sin (n * kPi * 0.99);
+            // Inertial cross term ∫ μ (x/L) sin(nπx/L) dx = μ L (-1)^{n+1} / (n π)
+            mode.crossBridge = mu * L * ((n % 2 == 1) ? 1.0 : -1.0) / (n * kPi);
             ++st.numModes;
         }
     }
@@ -134,6 +138,11 @@ void CoupledPianoCourse::noteOff()
     releasing_ = true;
 }
 
+/**
+ * Rate-dependent exponential memory approximation to Stulov (1995) felt.
+ * State feltZ_ tracks a low-pass of u^p; force F = f0 (u^p - ε feltZ_).
+ * Unilateral (F ≥ 0). Not the full hereditary integral; PROVISIONAL.
+ */
 double CoupledPianoCourse::computeContactForce (double compression, double h)
 {
     if (compression <= 0.0)
@@ -167,12 +176,15 @@ void CoupledPianoCourse::renderNextSample()
 
     for (int step = 0; step < internalSubsteps_; ++step)
     {
-        double yContact = 0.0;
+        // Contact position includes the linear bridge contribution b * (x_c / L)
+        const double xcRatio = hammerParams_.contactPositionRatio;
+        double yContact = bridgePos_ * xcRatio;
         for (int s = 0; s < numStrings_; ++s)
         {
             const auto& st = strings_[static_cast<size_t>(s)];
             for (int m = 0; m < st.numModes; ++m)
-                yContact += st.modes[static_cast<size_t>(m)].q * st.modes[static_cast<size_t>(m)].shapeAtContact;
+                yContact += st.modes[static_cast<size_t>(m)].q
+                          * st.modes[static_cast<size_t>(m)].shapeAtContact;
         }
         yContact /= std::max (1, numStrings_);
 
@@ -182,37 +194,59 @@ void CoupledPianoCourse::renderNextSample()
         if (Fcontact > 0.0) anyContact = true;
         peakHammerForce_ = std::max (peakHammerForce_, Fcontact);
 
+        // Hammer free motion under contact force
         hammerVel_ += (-Fcontact / hammerParams_.massKg) * h;
         hammerPos_ += hammerVel_ * h;
 
+        // Distribute contact force across strings (shared unilateral hammer)
         const double forcePerString = Fcontact / std::max (1, numStrings_);
+
+        // Modal update (explicit) + accumulate bridge force from tension residue
+        double FbridgeFromModes = 0.0;
         for (int s = 0; s < numStrings_; ++s)
         {
             auto& st = strings_[static_cast<size_t>(s)];
+            const auto& p = st.params;
+            const double L = p.lengthMetres;
+            const double T = p.tensionNewtons;
+
             for (int m = 0; m < st.numModes; ++m)
             {
                 auto& mode = st.modes[static_cast<size_t>(m)];
                 const double fModal = forcePerString * mode.shapeAtContact;
-                const double acc = (fModal / mode.mass) - mode.sigma * mode.v - mode.omega * mode.omega * mode.q;
+                // Approximate inertial coupling to bridge (cross term treated as external force for now)
+                const double crossForce = mode.crossBridge * (bridgeVel_ * 0.0); // placeholder; full Schur later
+                const double acc = (fModal + crossForce) / mode.mass
+                                 - mode.sigma * mode.v
+                                 - mode.omega * mode.omega * mode.q;
                 mode.v += acc * h;
                 mode.q += mode.v * h;
+
+                // Modal contribution to bridge force ≈ modal stiffness * q * shape residue
+                // + tension slope contribution from the linear term (handled globally below)
+                FbridgeFromModes += mode.mass * mode.omega * mode.omega * mode.q
+                                  * mode.shapeAtContact * 0.02; // PROVISIONAL residue scale
             }
+
+            // Linear slope tension force on bridge: T * (b / L) / L  (simplified)
+            if (L > 1e-9)
+                FbridgeFromModes += T * bridgePos_ / (L * L);
         }
 
-        double Fbridge = 0.0;
+        bridgeForceAcc += FbridgeFromModes;
+
+        // Shared bridge oscillator (PROVISIONAL mass-spring admittance)
+        const double bSigma = hammerParams_.enableFeltDissipation ? bridgeSigma_ : 0.0;
+        // Effective bridge mass includes string endpoint inertia contribution (μL/3 per string, approx)
+        double meff = bridgeMass_;
         for (int s = 0; s < numStrings_; ++s)
         {
-            const auto& st = strings_[static_cast<size_t>(s)];
-            for (int m = 0; m < st.numModes; ++m)
-            {
-                const auto& mode = st.modes[static_cast<size_t>(m)];
-                Fbridge += mode.mass * mode.omega * mode.omega * mode.q * mode.shapeAtBridge * 0.08;
-            }
+            const auto& p = strings_[static_cast<size_t>(s)].params;
+            meff += p.linearDensityKgPerM * p.lengthMetres / 3.0;
         }
-        bridgeForceAcc += Fbridge;
-
-        const double bSigma = hammerParams_.enableFeltDissipation ? bridgeSigma_ : 0.0;
-        const double bridgeAcc = (Fbridge / bridgeMass_) - bSigma * bridgeVel_ - bridgeOmega_ * bridgeOmega_ * bridgePos_;
+        const double bridgeAcc = (FbridgeFromModes / meff)
+                               - bSigma * bridgeVel_
+                               - bridgeOmega_ * bridgeOmega_ * bridgePos_;
         bridgeVel_ += bridgeAcc * h;
         bridgePos_ += bridgeVel_ * h;
 
@@ -255,8 +289,16 @@ double CoupledPianoCourse::modalFrequencyHz (int stringIndex, int modeIndex) con
 double CoupledPianoCourse::storedEnergyJoules() const noexcept
 {
     double E = 0.5 * hammerParams_.massKg * hammerVel_ * hammerVel_;
-    E += 0.5 * bridgeMass_ * bridgeVel_ * bridgeVel_;
-    E += 0.5 * bridgeMass_ * bridgeOmega_ * bridgeOmega_ * bridgePos_ * bridgePos_;
+
+    double meff = bridgeMass_;
+    for (int s = 0; s < numStrings_; ++s)
+    {
+        const auto& p = strings_[static_cast<size_t>(s)].params;
+        meff += p.linearDensityKgPerM * p.lengthMetres / 3.0;
+    }
+    E += 0.5 * meff * bridgeVel_ * bridgeVel_;
+    E += 0.5 * meff * bridgeOmega_ * bridgeOmega_ * bridgePos_ * bridgePos_;
+
     for (int s = 0; s < numStrings_; ++s)
     {
         const auto& st = strings_[static_cast<size_t>(s)];

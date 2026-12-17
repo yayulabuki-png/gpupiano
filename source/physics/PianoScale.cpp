@@ -160,7 +160,7 @@ void PianoScale::fillHammerParams (int midiNote, HammerFeltParams& out) noexcept
     out.exponentP = 2.35 - 0.12 * t;            // ~2.35 .. ~2.23
     out.epsilon   = 0.70;
     out.tauSeconds = 1.2e-5;
-    out.maxForceNewtons = 8000.0;
+    out.maxForceNewtons = 6000.0;
     out.enableFeltDissipation = true;
 }
 

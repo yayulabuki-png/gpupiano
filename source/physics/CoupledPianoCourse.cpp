@@ -53,6 +53,19 @@ bool CoupledPianoCourse::prepare (double sampleRateHz,
             internalSubsteps_ = static_cast<int> (std::ceil (10.0 / samplesPerCycle));
         // Contact needs fine substeps even when Nyquist is comfortable
         internalSubsteps_ = std::max (internalSubsteps_, 4);
+        // Short / treble strings: finer contact grid (use f1, not max mode)
+        double f1 = 0.0;
+        double minL = 1e9;
+        for (int s = 0; s < numStrings_; ++s)
+        {
+            if (strings_[static_cast<size_t>(s)].numModes > 0)
+                f1 = std::max (f1, strings_[static_cast<size_t>(s)].modes[0].omega / (2.0 * kPi));
+            minL = std::min (minL, strings_[static_cast<size_t>(s)].params.lengthMetres);
+        }
+        if (f1 > 1000.0 || minL < 0.25)
+            internalSubsteps_ = std::max (internalSubsteps_, 10);
+        if (f1 > 2000.0 || minL < 0.12)
+            internalSubsteps_ = std::max (internalSubsteps_, 16);
         internalSubsteps_ = std::clamp (internalSubsteps_, 1, 32);
     }
 

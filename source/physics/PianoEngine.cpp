@@ -130,7 +130,10 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
 
     // Piano hammer speeds ~0.5 m/s (pp) to ~4 m/s (fff); map MIDI velocity 0..1
     const double u = std::clamp (static_cast<double>(velocity01), 0.0, 1.0);
-    const double vel = 0.4 + 3.6 * u * u; // quadratic: more resolution in soft range
+    double vel = 0.4 + 3.6 * u * u; // quadratic: more resolution in soft range
+    // Extreme treble: cap absolute hammer speed (PROVISIONAL numerical guard)
+    if (midiNote >= 96)
+        vel = std::min (vel, 1.8 + 0.6 * u);
     voice.course.noteOn (vel);
     voice.midiNote   = midiNote;
     voice.active     = true;

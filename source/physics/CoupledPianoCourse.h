@@ -44,6 +44,7 @@ public:
                   const HammerFeltParams& hammer);
 
     void attachSoundboard (Soundboard* board, double normalizedKeyPosition);
+    void setHammerParams (const HammerFeltParams& hammer) noexcept;
 
     void reset();
     void noteOn (double hammerVelocityMetresPerSecond);

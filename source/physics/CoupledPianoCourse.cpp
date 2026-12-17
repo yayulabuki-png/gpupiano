@@ -66,6 +66,18 @@ void CoupledPianoCourse::attachSoundboard (Soundboard* board, double normalizedK
     keyPosition_ = std::clamp (normalizedKeyPosition, 0.0, 1.0);
 }
 
+void CoupledPianoCourse::setHammerParams (const HammerFeltParams& hammer) noexcept
+{
+    // Update felt/mass without modal rebuild (contact shape uses stored ratio from prepare)
+    hammerParams_.massKg = hammer.massKg;
+    hammerParams_.f0Newtons = hammer.f0Newtons;
+    hammerParams_.exponentP = hammer.exponentP;
+    hammerParams_.epsilon = hammer.epsilon;
+    hammerParams_.tauSeconds = hammer.tauSeconds;
+    hammerParams_.maxForceNewtons = hammer.maxForceNewtons;
+    hammerParams_.enableFeltDissipation = hammer.enableFeltDissipation;
+}
+
 void CoupledPianoCourse::rebuildModes()
 {
     for (int s = 0; s < numStrings_; ++s)
@@ -93,6 +105,9 @@ void CoupledPianoCourse::rebuildModes()
             mode.v = 0.0;
             const double k = n * kPi / L;
             mode.sigma = p.sigma0 + p.sigma1 * k * k;
+            // Extra HF loss helps treble contact remain bounded (PROVISIONAL)
+            if (omega > 2.0 * kPi * 2000.0)
+                mode.sigma += 0.15 * (omega / (2.0 * kPi * 1000.0));
             if (! hammerParams_.enableFeltDissipation)
                 mode.sigma = 0.0;
             mode.shapeAtContact = std::sin (n * kPi * hammerParams_.contactPositionRatio);
@@ -169,7 +184,16 @@ double CoupledPianoCourse::computeContactForce (double compression, double h)
              ? hammerParams_.f0Newtons * (uPow - hammerParams_.epsilon * feltZ_)
              : hammerParams_.f0Newtons * uPow;
 
-    return std::clamp (F, 0.0, hammerParams_.maxForceNewtons);
+    if (F < 0.0)
+        F = 0.0;
+    // Soft knee into maxForce (avoids hard clip chatter on short treble strings)
+    const double Fmax = hammerParams_.maxForceNewtons;
+    if (Fmax > 0.0 && F > 0.5 * Fmax)
+    {
+        const double x = (F - 0.5 * Fmax) / (0.5 * Fmax);
+        F = 0.5 * Fmax + 0.5 * Fmax * (x / (1.0 + x));
+    }
+    return std::min (F, Fmax);
 }
 
 void CoupledPianoCourse::renderNextSample()

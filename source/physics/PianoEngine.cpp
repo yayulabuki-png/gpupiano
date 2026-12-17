@@ -123,6 +123,10 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
                             / static_cast<double> (PianoScale::kHighestMidi - PianoScale::kLowestMidi);
         voice.course.attachSoundboard (&board_, keyPos);
     }
+    else
+    {
+        voice.course.setHammerParams (hammer);
+    }
 
     // Piano hammer speeds ~0.5 m/s (pp) to ~4 m/s (fff); map MIDI velocity 0..1
     const double u = std::clamp (static_cast<double>(velocity01), 0.0, 1.0);

@@ -151,6 +151,28 @@ int main()
         EXPECT_TRUE (sumR >= sumL * 0.85); // treble not strongly left
     }
 
+    // Sostenuto: held note stays after noteOff; new note does not
+    {
+        PianoEngine engS;
+        EXPECT_TRUE (engS.prepare (48000.0, 8));
+        engS.noteOn (60, 0.9f);
+        for (int i = 0; i < 500; ++i)
+            engS.renderNextSample();
+        engS.setSostenutoPedal (true);
+        engS.noteOff (60);
+        engS.noteOn (64, 0.8f);
+        engS.noteOff (64);
+        for (int i = 0; i < 2000; ++i)
+            engS.renderNextSample();
+        const int active = engS.activeVoiceCount();
+        std::cout << "sostenuto activeAfter=" << active << "\n";
+        EXPECT_TRUE (active >= 1);
+        engS.setSostenutoPedal (false);
+        for (int i = 0; i < 8000; ++i)
+            engS.renderNextSample();
+        EXPECT_TRUE (engS.totalStoredEnergy() < 0.05);
+    }
+
     std::cout << "failures=" << failures << " (still FAILED project)\n";
     return failures > 0 ? EXIT_FAILURE : EXIT_SUCCESS;
 }

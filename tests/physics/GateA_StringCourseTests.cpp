@@ -201,6 +201,25 @@ int main()
         EXPECT_TRUE (cents > -400.0 && cents < 400.0);
     }
 
+    // Treble contact duration bound
+    {
+        for (int midi : { 84, 96, 108 })
+        {
+            HammerFeltParams hReg;
+            PianoScale::fillHammerParams (midi, hReg);
+            auto course = makeCourse (midi, hReg);
+            course.noteOn (1.8);
+            for (int i = 0; i < 3000; ++i)
+                course.renderNextSample();
+            const double tC = course.contactDurationSeconds();
+            std::cout << "tContact midi=" << midi << " sec=" << tC
+                      << " peakF=" << course.peakHammerForceNewtons() << "\n";
+            EXPECT_TRUE (std::isfinite (tC));
+            EXPECT_TRUE (tC > 0.0002);
+            EXPECT_TRUE (tC < 0.012);
+        }
+    }
+
     {
         auto course = makeCourse (69, hammer);
         EXPECT_NEAR (course.modalFrequencyHz (-1, 0), 0.0, 0.0);

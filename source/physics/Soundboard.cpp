@@ -33,7 +33,7 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
         m.omega = 2.0 * kPi * baseFreqs[i];
         m.mass  = 0.05 + 0.009 * i; // PROVISIONAL higher mobility
         // lower modes more damped; mid modes ring longer (PROVISIONAL)
-        m.sigma = 8.0 + 0.8 * i;
+        m.sigma = 5.5 + 0.55 * i; // PROVISIONAL: longer board sustain
         m.baseResidue = 1.0 / (1.0 + 0.04 * i);
 
         // Literature-ish radiation efficiency: weak bass, peak mid, treble roll-off

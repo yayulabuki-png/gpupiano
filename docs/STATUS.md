@@ -17,10 +17,23 @@ Project and product name: **bpbp1**.
 
 ## Physics snapshot (PROVISIONAL)
 
-- A4 f1 ≈ 439.8 Hz; register peakF bounded < 500 N at 2 m/s
-- Ramped damper (~8 ms); register bridge mobility; unison 0.8–6¢
+- A4 f1 ≈ 439.8 Hz; contact ~1.3 ms; register peakF < 500 N
+- Ramped damper; register bridge mobility; unison 0.8–6¢
+- Shared modal soundboard + radiation proxy (uncalibrated)
+- CC64 sustain; CC67 continuous soft pedal
 - Sample-accurate MIDI in processBlock
 - Windows CI: physics + VST3 + Standalone
+
+## Gates
+
+| Gate | Status |
+|------|--------|
+| A modal/ET | partial (tests green, scale unmeasured) |
+| B contact/felt | partial (~1.3 ms A4) |
+| C energy/bridge | partial (drift < 0.25) |
+| D soundboard | partial (modal fixture) |
+| E processBlock | skeleton + pedals |
+| F listening | not started |
 
 ## Absolute rule
 

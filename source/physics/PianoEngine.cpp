@@ -56,7 +56,7 @@ void PianoEngine::reset()
         (*voices_)[static_cast<size_t>(v)].ageSamples = 0;
     }
     sustainPedal_ = false;
-    softPedal_ = false;
+    softPedalDepth_ = 0.0f;
 }
 
 int PianoEngine::findFreeVoice() const noexcept
@@ -138,9 +138,9 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
     // Piano hammer speeds ~0.5 m/s (pp) to ~4 m/s (fff); map MIDI velocity 0..1
     const double u = std::clamp (static_cast<double>(velocity01), 0.0, 1.0);
     double vel = 0.4 + 3.6 * u * u; // quadratic: more resolution in soft range
-    // Soft pedal (una corda proxy): reduce effective hammer speed (PROVISIONAL)
-    if (softPedal_)
-        vel *= 0.55;
+    // Soft pedal (una corda proxy): continuous depth → hammer speed (PROVISIONAL)
+    if (softPedalDepth_ > 0.0f)
+        vel *= (1.0 - 0.45 * static_cast<double> (std::clamp (softPedalDepth_, 0.0f, 1.0f)));
     // Extreme treble: cap absolute hammer speed (PROVISIONAL numerical guard)
     if (midiNote >= 96)
         vel = std::min (vel, 1.8 + 0.6 * u);
@@ -187,7 +187,12 @@ void PianoEngine::setSustainPedal (bool down) noexcept
 
 void PianoEngine::setSoftPedal (bool down) noexcept
 {
-    softPedal_ = down;
+    softPedalDepth_ = down ? 1.0f : 0.0f;
+}
+
+void PianoEngine::setSoftPedalDepth (float depth01) noexcept
+{
+    softPedalDepth_ = std::clamp (depth01, 0.0f, 1.0f);
 }
 
 double PianoEngine::renderNextSample()

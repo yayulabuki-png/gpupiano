@@ -361,7 +361,8 @@ void CoupledPianoCourse::renderNextSample()
     if (board_ != nullptr)
         board_->addForce (lastBridgeDriveForce_, keyPosition_);
 
-    if (releasing_ && storedEnergyJoules() < 1e-12)
+    // Retire voice once energy is negligible (frees polyphony slot)
+    if (releasing_ && storedEnergyJoules() < 1e-9)
         active_ = false;
 }
 

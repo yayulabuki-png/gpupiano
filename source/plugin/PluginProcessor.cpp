@@ -54,8 +54,11 @@ void processBlockImpl (PianoEngine& engine, juce::AudioBuffer<Sample>& buffer, j
             engine.noteOn (msg.getNoteNumber(), msg.getFloatVelocity());
         else if (msg.isNoteOff())
             engine.noteOff (msg.getNoteNumber());
+        else if (msg.isController() && msg.getControllerNumber() == 64)
+            engine.setSustainPedal (msg.getControllerValue() >= 64);
         else if (msg.isAllNotesOff() || msg.isAllSoundOff())
         {
+            engine.setSustainPedal (false);
             for (int m = PianoScale::kLowestMidi; m <= PianoScale::kHighestMidi; ++m)
                 engine.noteOff (m);
         }

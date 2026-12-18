@@ -32,6 +32,7 @@ bool PianoEngine::prepare (double sampleRateHz, int numVoices)
         voice.midiNote = -1;
         voice.preparedMidi = -1;
         voice.active   = false;
+        voice.releasePending = false;
         voice.ageSamples = 0;
     }
 
@@ -51,8 +52,10 @@ void PianoEngine::reset()
         (*voices_)[static_cast<size_t>(v)].midiNote = -1;
         (*voices_)[static_cast<size_t>(v)].preparedMidi = -1;
         (*voices_)[static_cast<size_t>(v)].active = false;
+        (*voices_)[static_cast<size_t>(v)].releasePending = false;
         (*voices_)[static_cast<size_t>(v)].ageSamples = 0;
     }
+    sustainPedal_ = false;
 }
 
 int PianoEngine::findFreeVoice() const noexcept
@@ -138,9 +141,10 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
     if (midiNote >= 96)
         vel = std::min (vel, 1.8 + 0.6 * u);
     voice.course.noteOn (vel);
-    voice.midiNote   = midiNote;
-    voice.active     = true;
-    voice.ageSamples = 0;
+    voice.midiNote       = midiNote;
+    voice.active         = true;
+    voice.releasePending = false;
+    voice.ageSamples     = 0;
 }
 
 void PianoEngine::noteOff (int midiNote)
@@ -148,7 +152,33 @@ void PianoEngine::noteOff (int midiNote)
     const int idx = findVoiceByMidi (midiNote);
     if (idx < 0)
         return;
-    (*voices_)[static_cast<size_t>(idx)].course.noteOff();
+    auto& voice = (*voices_)[static_cast<size_t>(idx)];
+    if (sustainPedal_)
+    {
+        voice.releasePending = true;
+        return;
+    }
+    voice.course.noteOff();
+    voice.releasePending = false;
+}
+
+void PianoEngine::setSustainPedal (bool down) noexcept
+{
+    if (sustainPedal_ == down)
+        return;
+    sustainPedal_ = down;
+    if (down || ! voices_)
+        return;
+    // Pedal up: release all notes that received noteOff while held
+    for (int v = 0; v < numVoices_; ++v)
+    {
+        auto& voice = (*voices_)[static_cast<size_t>(v)];
+        if (voice.active && voice.releasePending)
+        {
+            voice.course.noteOff();
+            voice.releasePending = false;
+        }
+    }
 }
 
 double PianoEngine::renderNextSample()

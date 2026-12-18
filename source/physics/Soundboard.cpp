@@ -41,13 +41,13 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
         // Literature-ish radiation efficiency: weak bass, peak mid, treble roll-off
         const double f = baseFreqs[i];
         if (f < 100.0)
-            m.radiationWeight = 0.08 + 0.5 * (f / 100.0);
-        else if (f < 800.0)
-            m.radiationWeight = 0.58 + 0.42 * ((f - 100.0) / 700.0);
-        else if (f < 3000.0)
-            m.radiationWeight = 1.0;
+            m.radiationWeight = 0.10 + 0.55 * (f / 100.0);
+        else if (f < 900.0)
+            m.radiationWeight = 0.65 + 0.40 * ((f - 100.0) / 800.0);
+        else if (f < 2800.0)
+            m.radiationWeight = 1.05;
         else
-            m.radiationWeight = 3000.0 / (f + 500.0);
+            m.radiationWeight = 2800.0 / (f + 400.0);
 
         m.q = 0.0;
         m.v = 0.0;

@@ -28,6 +28,8 @@ public:
     void noteOff (int midiNote);
     void setSustainPedal (bool down) noexcept;
     bool sustainPedal() const noexcept { return sustainPedal_; }
+    void setSoftPedal (bool down) noexcept;
+    bool softPedal() const noexcept { return softPedal_; }
 
     double renderNextSample();
 
@@ -51,6 +53,7 @@ private:
     double sampleRate_ { 48000.0 };
     int    numVoices_  { 0 };
     bool   sustainPedal_ { false };
+    bool   softPedal_    { false };
     // Heap pool: full 256-voice state is too large for stack frames
     std::unique_ptr<std::array<Voice, kMaxVoices>> voices_;
     Soundboard board_;

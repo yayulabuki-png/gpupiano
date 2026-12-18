@@ -104,9 +104,12 @@ int main (int argc, char** argv)
               << " proxyPeak " << peak
               << " rms " << rms
               << " contact " << course.contactSampleCount()
+              << " tContact " << course.contactDurationSeconds()
               << " peakE " << peakE
               << " peakBridge " << peakBridge
-              << " substeps " << course.internalSubsteps() << "\n";
+              << " substeps " << course.internalSubsteps()
+              << " hammerWork " << course.cumulativeHammerWork()
+              << " bridgeWork " << course.cumulativeBridgeWork() << "\n";
 
     writeWav16 ("bpbp1_diag_midi" + std::to_string (midi) + ".wav", out, sr);
     std::cout << "wrote diagnostic wav (NOT listening-approved)\n";

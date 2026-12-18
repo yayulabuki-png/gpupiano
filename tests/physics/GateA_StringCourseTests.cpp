@@ -90,6 +90,11 @@ int main()
         // Hammer work should be order-of-magnitude related to stored energy (Gate C probe)
         if (hWork > 1e-9)
             EXPECT_TRUE (peakE < hWork * 20.0 + 1e-6);
+        // Gate B probe: hammer-string contact typically ~0.5–4 ms
+        const double tContact = course.contactDurationSeconds();
+        std::cout << "contactDurationSec=" << tContact << "\n";
+        EXPECT_TRUE (tContact > 0.0003);
+        EXPECT_TRUE (tContact < 0.010);
     }
 
     {

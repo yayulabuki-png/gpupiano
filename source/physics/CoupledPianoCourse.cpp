@@ -40,6 +40,19 @@ bool CoupledPianoCourse::prepare (double sampleRateHz,
 
     rebuildModes();
 
+    // Register-ish bridge mobility from mean string length (PROVISIONAL)
+    {
+        double meanL = 0.0;
+        for (int s = 0; s < numStrings_; ++s)
+            meanL += strings_[static_cast<size_t>(s)].params.lengthMetres;
+        meanL /= std::max (1, numStrings_);
+        // Long bass strings → heavier/slower bridge; short treble → lighter/faster
+        const double t = std::clamp ((0.9 - meanL) / 0.85, 0.0, 1.0);
+        bridgeMass_  = 0.055 - 0.030 * t;          // ~0.055 .. 0.025 kg
+        bridgeOmega_ = 2.0 * kPi * (55.0 + 90.0 * t); // ~55 .. 145 Hz
+        bridgeSigma_ = 2.0 + 1.5 * t;
+    }
+
     double maxF = 0.0;
     for (int s = 0; s < numStrings_; ++s)
         for (int m = 0; m < strings_[static_cast<size_t>(s)].numModes; ++m)

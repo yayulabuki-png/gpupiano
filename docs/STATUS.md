@@ -17,10 +17,9 @@ Project and product name: **bpbp1**.
 
 ## Physics snapshot (PROVISIONAL)
 
-- A4 f1 ≈ 439.8 Hz (ET-aligned mensura)
-- peakF ≈ 76–99 N at v≈2.2–2.5 m/s
-- contact ≈ 1.3 ms
-- hammerWork / bridgeWork diagnostics present
+- A4 f1 ≈ 439.8 Hz; register peakF bounded < 500 N at 2 m/s
+- Ramped damper (~8 ms); register bridge mobility; unison 0.8–6¢
+- Sample-accurate MIDI in processBlock
 - Windows CI: physics + VST3 + Standalone
 
 ## Absolute rule

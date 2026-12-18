@@ -1,4 +1,6 @@
 #include "plugin/PluginProcessor.h"
+#include "physics/PianoScale.h"
+#include <algorithm>
 
 namespace bpbp1 {
 
@@ -21,66 +23,76 @@ void bpbp1AudioProcessor::releaseResources()
     prepared_ = false;
 }
 
-void bpbp1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
-                                        juce::MidiBuffer& midi)
+namespace {
+
+template <typename Sample>
+void processBlockImpl (PianoEngine& engine, juce::AudioBuffer<Sample>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
 
-    if (! prepared_)
-        return;
+    const int n = buffer.getNumSamples();
+    Sample* L = buffer.getWritePointer (0);
+    Sample* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
 
+    // Sample-accurate MIDI: walk events and fill audio between them
+    int cursor = 0;
     for (const auto metadata : midi)
     {
+        const int pos = std::clamp (metadata.samplePosition, 0, n);
+        while (cursor < pos)
+        {
+            const Sample s = static_cast<Sample> (engine.renderNextSample());
+            L[cursor] = s;
+            if (R != nullptr)
+                R[cursor] = s;
+            ++cursor;
+        }
+
         const auto msg = metadata.getMessage();
         if (msg.isNoteOn())
-            engine_.noteOn (msg.getNoteNumber(), msg.getFloatVelocity());
+            engine.noteOn (msg.getNoteNumber(), msg.getFloatVelocity());
         else if (msg.isNoteOff())
-            engine_.noteOff (msg.getNoteNumber());
+            engine.noteOff (msg.getNoteNumber());
+        else if (msg.isAllNotesOff() || msg.isAllSoundOff())
+        {
+            for (int m = PianoScale::kLowestMidi; m <= PianoScale::kHighestMidi; ++m)
+                engine.noteOff (m);
+        }
     }
 
-    const int n = buffer.getNumSamples();
-    float* L = buffer.getWritePointer (0);
-    float* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
-
-    for (int i = 0; i < n; ++i)
+    while (cursor < n)
     {
-        const float s = static_cast<float> (engine_.renderNextSample());
-        L[i] = s;
+        const Sample s = static_cast<Sample> (engine.renderNextSample());
+        L[cursor] = s;
         if (R != nullptr)
-            R[i] = s;
+            R[cursor] = s;
+        ++cursor;
     }
+}
+
+} // namespace
+
+void bpbp1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
+                                        juce::MidiBuffer& midi)
+{
+    if (! prepared_)
+    {
+        buffer.clear();
+        return;
+    }
+    processBlockImpl (engine_, buffer, midi);
 }
 
 void bpbp1AudioProcessor::processBlock (juce::AudioBuffer<double>& buffer,
                                          juce::MidiBuffer& midi)
 {
-    juce::ScopedNoDenormals noDenormals;
-    buffer.clear();
-
     if (! prepared_)
+    {
+        buffer.clear();
         return;
-
-    for (const auto metadata : midi)
-    {
-        const auto msg = metadata.getMessage();
-        if (msg.isNoteOn())
-            engine_.noteOn (msg.getNoteNumber(), msg.getFloatVelocity());
-        else if (msg.isNoteOff())
-            engine_.noteOff (msg.getNoteNumber());
     }
-
-    const int n = buffer.getNumSamples();
-    double* L = buffer.getWritePointer (0);
-    double* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
-
-    for (int i = 0; i < n; ++i)
-    {
-        const double s = engine_.renderNextSample();
-        L[i] = s;
-        if (R != nullptr)
-            R[i] = s;
-    }
+    processBlockImpl (engine_, buffer, midi);
 }
 
 juce::AudioProcessorEditor* bpbp1AudioProcessor::createEditor()

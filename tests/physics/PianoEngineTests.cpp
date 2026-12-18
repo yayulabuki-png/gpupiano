@@ -80,6 +80,26 @@ int main()
 
     std::cout << "after partial release active=" << eng.activeVoiceCount() << "\n";
 
+    // Soundboard absorbs bridge work (Gate D smoke)
+    {
+        PianoEngine eng2;
+        EXPECT_TRUE (eng2.prepare (48000.0, 16));
+        const double e0 = eng2.totalStoredEnergy();
+        eng2.noteOn (60, 0.9f);
+        eng2.noteOn (64, 0.8f);
+        eng2.noteOn (67, 0.7f);
+        double ePeak = e0;
+        for (int i = 0; i < 6000; ++i)
+        {
+            const double s = eng2.renderNextSample();
+            EXPECT_TRUE (std::isfinite (s));
+            ePeak = std::max (ePeak, eng2.totalStoredEnergy());
+        }
+        std::cout << "boardEnergy e0=" << e0 << " ePeak=" << ePeak << "\n";
+        EXPECT_TRUE (ePeak > e0 + 1e-6);
+        EXPECT_TRUE (std::isfinite (ePeak));
+    }
+
     std::cout << "failures=" << failures << " (still FAILED project)\n";
     return failures > 0 ? EXIT_FAILURE : EXIT_SUCCESS;
 }

@@ -113,6 +113,7 @@ private:
     int    contactSamples_       { 0 };
     bool   active_               { false };
     bool   releasing_            { false };
+    double damperAmount_         { 0.0 }; // 0 = open, 1 = full damper
     double cumBridgeWork_        { 0.0 };
     double cumHammerWork_        { 0.0 };
     double peakEnergy_           { 0.0 };

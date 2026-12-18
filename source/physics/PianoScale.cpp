@@ -139,10 +139,11 @@ bool PianoScale::fillCourseParams (int midiNote,
 
         const double f0Approx = 440.0 * std::pow (2.0, (midiNote - 69) / 12.0);
         // PROVISIONAL frequency-dependent loss (higher modes die faster)
-        p.sigma0 = 0.0025 * f0Approx - 0.02;
-        if (p.sigma0 < 0.03) p.sigma0 = 0.03;
-        if (p.sigma0 > 4.0) p.sigma0 = 4.0;
-        p.sigma1 = 2.5e-6 * f0Approx + 2.0e-5;
+        // Bass: lower sigma0 for longer sustain; treble: higher
+        p.sigma0 = 0.0018 * f0Approx + 0.02;
+        if (p.sigma0 < 0.04) p.sigma0 = 0.04;
+        if (p.sigma0 > 3.5) p.sigma0 = 3.5;
+        p.sigma1 = 1.8e-6 * f0Approx + 1.5e-5;
     }
     return true;
 }

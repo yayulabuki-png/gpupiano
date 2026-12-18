@@ -133,6 +133,18 @@ bool PianoScale::fillCourseParams (int midiNote,
         p.bendingStiffnessNm2 = kInharmEIScale * kSteelYoungModulus
                               * 3.14159265358979323846 * r * r * r * r / 4.0;
 
+        // Retune tension so stiff-string f1 matches ET target (PROVISIONAL)
+        {
+            constexpr double kPi = 3.14159265358979323846;
+            const double fTarget = 440.0 * std::pow (2.0, (midiNote - 69) / 12.0);
+            const double k1 = kPi / p.lengthMetres;
+            const double omega1 = 2.0 * kPi * fTarget;
+            const double Tadj = p.linearDensityKgPerM * (omega1 * omega1) / (k1 * k1)
+                              - p.bendingStiffnessNm2 * k1 * k1;
+            if (Tadj > 200.0)
+                p.tensionNewtons = Tadj;
+        }
+
         double cents = 0.0;
         if (outNumStrings == 2)
             cents = (s == 0) ? -half : +half;

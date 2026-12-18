@@ -37,6 +37,7 @@ int main()
     std::cout << "=== Gate A / early B / early C (PROVISIONAL) ===\n";
 
     HammerFeltParams hammer;
+    PianoScale::fillHammerParams (69, hammer);
 
     {
         auto course = makeCourse (69, hammer);
@@ -153,9 +154,30 @@ int main()
         }
     }
 
+    // Register peak-force sanity at fixed hammer speed (treble must stay bounded)
+    {
+        for (int midi : { 60, 69, 84, 96, 108 })
+        {
+            HammerFeltParams hReg;
+            PianoScale::fillHammerParams (midi, hReg);
+            auto course = makeCourse (midi, hReg);
+            course.noteOn (2.0);
+            for (int i = 0; i < 2000; ++i)
+                course.renderNextSample();
+            const double pk = course.peakHammerForceNewtons();
+            std::cout << "regPeakF midi=" << midi << " peakF=" << pk
+                      << " substeps=" << course.internalSubsteps() << "\n";
+            EXPECT_TRUE (std::isfinite (pk));
+            EXPECT_TRUE (pk > 1.0);
+            EXPECT_TRUE (pk < 500.0);
+        }
+    }
+
     for (int midi : { 21, 36, 48, 60, 69, 84, 96, 108 })
     {
-        auto course = makeCourse (midi, hammer);
+        HammerFeltParams hReg;
+        PianoScale::fillHammerParams (midi, hReg);
+        auto course = makeCourse (midi, hReg);
         const double f = course.modalFrequencyHz (0, 0);
         const double et = 440.0 * std::pow (2.0, (midi - 69) / 12.0);
         const double cents = (f > 0.0 && et > 0.0) ? 1200.0 * std::log2 (f / et) : 0.0;

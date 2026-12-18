@@ -16,7 +16,7 @@ bool PianoEngine::prepare (double sampleRateHz, int numVoices)
     if (! voices_)
         voices_ = std::make_unique<std::array<Voice, kMaxVoices>>();
 
-    if (! board_.prepare (sampleRateHz, 16))
+    if (! board_.prepare (sampleRateHz, 20))
         return false;
 
     HammerFeltParams hammer;

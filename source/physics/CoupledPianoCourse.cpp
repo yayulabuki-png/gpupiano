@@ -144,6 +144,7 @@ void CoupledPianoCourse::reset()
     contactSamples_ = 0;
     active_ = false;
     releasing_ = false;
+    damperAmount_ = 0.0;
     cumBridgeWork_ = 0.0;
     cumHammerWork_ = 0.0;
     peakEnergy_ = 0.0;
@@ -167,6 +168,7 @@ void CoupledPianoCourse::noteOn (double hammerVelocityMetresPerSecond)
     contactSamples_ = 0;
     active_ = true;
     releasing_ = false;
+    damperAmount_ = 0.0;
     cumBridgeWork_ = 0.0;
     cumHammerWork_ = 0.0;
     peakEnergy_ = 0.0;
@@ -305,7 +307,13 @@ void CoupledPianoCourse::renderNextSample()
                 st.modes[static_cast<size_t>(m)].q += st.modes[static_cast<size_t>(m)].v * h;
         }
 
+        // Damper felt: ramp in over ~8 ms after noteOff (not an instant mute)
         if (releasing_)
+            damperAmount_ = std::min (1.0, damperAmount_ + h / 0.008);
+        else
+            damperAmount_ = std::max (0.0, damperAmount_ - h / 0.003);
+
+        if (damperAmount_ > 1e-6)
         {
             for (int s = 0; s < numStrings_; ++s)
             {
@@ -313,8 +321,8 @@ void CoupledPianoCourse::renderNextSample()
                 for (int m = 0; m < st.numModes; ++m)
                 {
                     auto& mode = st.modes[static_cast<size_t>(m)];
-                    // Damper felt: frequency-dependent; not an instant mute
-                    const double extra = 6.0 + 0.0025 * mode.omega;
+                    // Higher partials damped faster (felt contact geometry, PROVISIONAL)
+                    const double extra = (4.0 + 0.003 * mode.omega) * damperAmount_;
                     mode.v *= std::exp (-extra * h);
                 }
             }

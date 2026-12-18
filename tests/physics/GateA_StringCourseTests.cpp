@@ -51,8 +51,12 @@ int main()
         EXPECT_TRUE (f2 > f1 && f3 > f2);
         if (f1 > 0.0)
         {
-            EXPECT_TRUE (f2 / (2.0 * f1) > 1.0);
-            EXPECT_TRUE (f3 / (3.0 * f1) > 1.0);
+            const double B2 = f2 / (2.0 * f1);
+            const double B3 = f3 / (3.0 * f1);
+            std::cout << "inharm B2=" << B2 << " B3=" << B3 << "\n";
+            EXPECT_TRUE (B2 > 1.0);
+            EXPECT_TRUE (B3 > 1.0);
+            EXPECT_TRUE (B3 >= B2 * 0.98); // higher partials at least as stretched
         }
     }
 

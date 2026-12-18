@@ -118,6 +118,39 @@ int main()
         EXPECT_TRUE (eLater < eAtOff * 0.85);
     }
 
+    // Stereo pan: bass leans left, treble leans right (PROVISIONAL)
+    {
+        PianoEngine engL;
+        EXPECT_TRUE (engL.prepare (48000.0, 8));
+        engL.noteOn (36, 0.9f);
+        double sumL = 0.0, sumR = 0.0;
+        for (int i = 0; i < 4000; ++i)
+        {
+            double L = 0.0, R = 0.0;
+            engL.renderNextSampleStereo (L, R);
+            sumL += std::abs (L);
+            sumR += std::abs (R);
+        }
+        std::cout << "stereoPan bass sumL=" << sumL << " sumR=" << sumR << "\n";
+        EXPECT_TRUE (sumL + sumR > 1e-9);
+        EXPECT_TRUE (sumL >= sumR * 0.85); // bass not strongly right
+
+        PianoEngine engR;
+        EXPECT_TRUE (engR.prepare (48000.0, 8));
+        engR.noteOn (96, 0.9f);
+        sumL = sumR = 0.0;
+        for (int i = 0; i < 4000; ++i)
+        {
+            double L = 0.0, R = 0.0;
+            engR.renderNextSampleStereo (L, R);
+            sumL += std::abs (L);
+            sumR += std::abs (R);
+        }
+        std::cout << "stereoPan treble sumL=" << sumL << " sumR=" << sumR << "\n";
+        EXPECT_TRUE (sumL + sumR > 1e-9);
+        EXPECT_TRUE (sumR >= sumL * 0.85); // treble not strongly left
+    }
+
     std::cout << "failures=" << failures << " (still FAILED project)\n";
     return failures > 0 ? EXIT_FAILURE : EXIT_SUCCESS;
 }

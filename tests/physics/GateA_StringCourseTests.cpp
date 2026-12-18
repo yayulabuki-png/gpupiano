@@ -73,18 +73,23 @@ int main()
             if (i < 480 && course.hammerForceNewtons() > 1e-6)
                 ++contactInWindow;
         }
+        const double hWork = course.cumulativeHammerWork();
+        const double bWork = course.cumulativeBridgeWork();
         std::cout << "peakE=" << peakE
                   << " peakF=" << course.peakHammerForceNewtons()
                   << " contactIn10ms=" << contactInWindow
                   << " peakBridge=" << peakBridge
-                  << " bridgeWork=" << course.cumulativeBridgeWork()
-                  << " hammerWork=" << course.cumulativeHammerWork() << "\n";
-        EXPECT_TRUE (std::isfinite (course.cumulativeHammerWork()));
+                  << " bridgeWork=" << bWork
+                  << " hammerWork=" << hWork << "\n";
+        EXPECT_TRUE (std::isfinite (hWork));
         EXPECT_TRUE (peakE > 0.0);
         EXPECT_TRUE (course.peakHammerForceNewtons() > 0.0);
         EXPECT_TRUE (contactInWindow > 5);
         EXPECT_TRUE (contactInWindow < 480);
-        EXPECT_TRUE (std::isfinite (course.cumulativeBridgeWork()));
+        EXPECT_TRUE (std::isfinite (bWork));
+        // Hammer work should be order-of-magnitude related to stored energy (Gate C probe)
+        if (hWork > 1e-9)
+            EXPECT_TRUE (peakE < hWork * 20.0 + 1e-6);
     }
 
     {

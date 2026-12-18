@@ -99,11 +99,12 @@ void Soundboard::renderNextSample()
     }
 
     // PROVISIONAL diagnostic scale – NOT calibrated sound pressure
-    const double scaled = rad * 22.0;
+    const double scaled = rad * 12.0;
     const double out = scaled - hpState_;
     hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
-    // Mild soft limit — not a final limiter / not calibrated SPL
-    lastRadiation_ = std::tanh (out * 0.25) / 0.25;
+    // Gentle soft-knee (less aggressive than tanh/0.25) — still NOT calibrated SPL
+    const double x = out * 0.15;
+    lastRadiation_ = x / (1.0 + std::abs (x));
 }
 
 double Soundboard::storedEnergy() const noexcept

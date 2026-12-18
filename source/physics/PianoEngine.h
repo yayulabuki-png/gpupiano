@@ -27,7 +27,9 @@ public:
     void noteOn (int midiNote, float velocity01);
     void noteOff (int midiNote);
     void setSustainPedal (bool down) noexcept;
-    bool sustainPedal() const noexcept { return sustainPedal_; }
+    void setSustainPedalDepth (float depth01) noexcept;
+    bool sustainPedal() const noexcept { return sustainPedalDepth_ >= 0.5f; }
+    float sustainPedalDepth() const noexcept { return sustainPedalDepth_; }
     void setSoftPedal (bool down) noexcept;
     void setSoftPedalDepth (float depth01) noexcept;
     bool softPedal() const noexcept { return softPedalDepth_ > 0.01f; }
@@ -54,7 +56,7 @@ private:
 
     double sampleRate_ { 48000.0 };
     int    numVoices_  { 0 };
-    bool   sustainPedal_ { false };
+    float  sustainPedalDepth_ { 0.0f };
     float  softPedalDepth_ { 0.0f };
     // Heap pool: full 256-voice state is too large for stack frames
     std::unique_ptr<std::array<Voice, kMaxVoices>> voices_;

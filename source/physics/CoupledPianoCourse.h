@@ -62,6 +62,12 @@ public:
     int    internalSubsteps() const noexcept { return internalSubsteps_; }
     bool   isActive() const noexcept { return active_; }
     int    contactSampleCount() const noexcept { return contactSamples_; }
+    double contactDurationSeconds() const noexcept
+    {
+        return sampleRate_ > 0.0
+            ? static_cast<double> (contactSamples_) / sampleRate_
+            : 0.0;
+    }
     double cumulativeBridgeWork() const noexcept { return cumBridgeWork_; }
     double cumulativeHammerWork() const noexcept { return cumHammerWork_; }
     double peakStoredEnergy() const noexcept { return peakEnergy_; }

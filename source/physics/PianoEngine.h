@@ -35,6 +35,10 @@ public:
     bool softPedal() const noexcept { return softPedalDepth_ > 0.01f; }
     float softPedalDepth() const noexcept { return softPedalDepth_; }
 
+    // Sostenuto (CC66): freezes currently held notes; later notes not held
+    void setSostenutoPedal (bool down) noexcept;
+    bool sostenutoPedal() const noexcept { return sostenutoPedal_; }
+
     double renderNextSample();
     // Stereo: key-position pan of radiation proxy (PROVISIONAL, not calibrated field)
     void   renderNextSampleStereo (double& outL, double& outR);
@@ -53,6 +57,7 @@ private:
         int  preparedMidi   { -1 }; // last scale/modes built for this voice
         bool active         { false };
         bool releasePending { false }; // noteOff while sustain held
+        bool sostenutoHeld  { false }; // captured by sostenuto pedal
         int  ageSamples     { 0 };
     };
 
@@ -60,6 +65,7 @@ private:
     int    numVoices_  { 0 };
     float  sustainPedalDepth_ { 0.0f };
     float  softPedalDepth_ { 0.0f };
+    bool   sostenutoPedal_ { false };
     // Heap pool: full 256-voice state is too large for stack frames
     std::unique_ptr<std::array<Voice, kMaxVoices>> voices_;
     Soundboard board_;

@@ -33,6 +33,7 @@ bool PianoEngine::prepare (double sampleRateHz, int numVoices)
         voice.preparedMidi = -1;
         voice.active   = false;
         voice.releasePending = false;
+        voice.sostenutoHeld = false;
         voice.ageSamples = 0;
     }
 
@@ -54,10 +55,12 @@ void PianoEngine::reset()
         (*voices_)[static_cast<size_t>(v)].preparedMidi = -1;
         (*voices_)[static_cast<size_t>(v)].active = false;
         (*voices_)[static_cast<size_t>(v)].releasePending = false;
+        (*voices_)[static_cast<size_t>(v)].sostenutoHeld = false;
         (*voices_)[static_cast<size_t>(v)].ageSamples = 0;
     }
     sustainPedalDepth_ = 0.0f;
     softPedalDepth_ = 0.0f;
+    sostenutoPedal_ = false;
 }
 
 int PianoEngine::findFreeVoice() const noexcept
@@ -149,6 +152,7 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
     voice.midiNote       = midiNote;
     voice.active         = true;
     voice.releasePending = false;
+    voice.sostenutoHeld  = false;
     voice.ageSamples     = 0;
 }
 
@@ -158,8 +162,8 @@ void PianoEngine::noteOff (int midiNote)
     if (idx < 0)
         return;
     auto& voice = (*voices_)[static_cast<size_t>(idx)];
-    // Full sustain (>=0.5): defer release. Half-pedal (<0.5): release with partial damper proxy via noteOff.
-    if (sustainPedalDepth_ >= 0.5f)
+    // Sustain / sostenuto hold: defer damper until pedal up
+    if (sustainPedalDepth_ >= 0.5f || voice.sostenutoHeld)
     {
         voice.releasePending = true;
         return;
@@ -184,7 +188,7 @@ void PianoEngine::setSustainPedalDepth (float depth01) noexcept
         for (int v = 0; v < numVoices_; ++v)
         {
             auto& voice = (*voices_)[static_cast<size_t>(v)];
-            if (voice.active && voice.releasePending)
+            if (voice.active && voice.releasePending && ! voice.sostenutoHeld)
             {
                 voice.course.noteOff();
                 voice.releasePending = false;
@@ -201,6 +205,42 @@ void PianoEngine::setSoftPedal (bool down) noexcept
 void PianoEngine::setSoftPedalDepth (float depth01) noexcept
 {
     softPedalDepth_ = std::clamp (depth01, 0.0f, 1.0f);
+}
+
+void PianoEngine::setSostenutoPedal (bool down) noexcept
+{
+    if (sostenutoPedal_ == down)
+        return;
+    sostenutoPedal_ = down;
+    if (! voices_)
+        return;
+    if (down)
+    {
+        // Capture currently sounding notes (not already releasing)
+        for (int v = 0; v < numVoices_; ++v)
+        {
+            auto& voice = (*voices_)[static_cast<size_t>(v)];
+            if (voice.active && ! voice.releasePending)
+                voice.sostenutoHeld = true;
+        }
+    }
+    else
+    {
+        // Release sostenuto-held notes that already received noteOff
+        for (int v = 0; v < numVoices_; ++v)
+        {
+            auto& voice = (*voices_)[static_cast<size_t>(v)];
+            if (voice.sostenutoHeld)
+            {
+                voice.sostenutoHeld = false;
+                if (voice.active && voice.releasePending && sustainPedalDepth_ < 0.5f)
+                {
+                    voice.course.noteOff();
+                    voice.releasePending = false;
+                }
+            }
+        }
+    }
 }
 
 double PianoEngine::renderNextSample()

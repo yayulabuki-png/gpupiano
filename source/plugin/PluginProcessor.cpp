@@ -59,6 +59,8 @@ void processBlockImpl (PianoEngine& engine, juce::AudioBuffer<Sample>& buffer, j
             engine.noteOff (msg.getNoteNumber());
         else if (msg.isController() && msg.getControllerNumber() == 64)
             engine.setSustainPedalDepth (msg.getControllerValue() / 127.0f);
+        else if (msg.isController() && msg.getControllerNumber() == 66)
+            engine.setSostenutoPedal (msg.getControllerValue() >= 64);
         else if (msg.isController() && msg.getControllerNumber() == 67)
             engine.setSoftPedalDepth (msg.getControllerValue() / 127.0f);
         else if (msg.isAllNotesOff() || msg.isAllSoundOff())

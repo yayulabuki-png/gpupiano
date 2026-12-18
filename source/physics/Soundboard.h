@@ -40,6 +40,7 @@ private:
     std::array<Mode, kMaxModes> modes_ {};
     double pendingForce_ { 0.0 };
     double pendingPos_ { 0.5 };
+    double pendingPosWeight_ { 0.0 }; // |F| accumulator for spatial blend
     double lastRadiation_ { 0.0 };
     double lastAbsorbedForce_ { 0.0 };
     double hpState_ { 0.0 };

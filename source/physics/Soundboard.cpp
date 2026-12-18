@@ -61,6 +61,7 @@ void Soundboard::reset()
 {
     pendingForce_ = 0.0;
     pendingPos_ = 0.5;
+    pendingPosWeight_ = 0.0;
     lastRadiation_ = 0.0;
     lastAbsorbedForce_ = 0.0;
     hpState_ = 0.0;
@@ -74,7 +75,12 @@ void Soundboard::reset()
 void Soundboard::addForce (double forceNewtons, double normalizedKeyPosition)
 {
     pendingForce_ += forceNewtons;
-    pendingPos_ = std::clamp (normalizedKeyPosition, 0.0, 1.0);
+    // Force-magnitude weighted key position (chords: not last-writer-wins)
+    const double w = std::abs (forceNewtons);
+    const double pos = std::clamp (normalizedKeyPosition, 0.0, 1.0);
+    pendingPos_ = (pendingPosWeight_ * pendingPos_ + w * pos)
+                / std::max (1e-18, pendingPosWeight_ + w);
+    pendingPosWeight_ += w;
 }
 
 void Soundboard::renderNextSample()
@@ -82,6 +88,7 @@ void Soundboard::renderNextSample()
     const double F = pendingForce_;
     const double pos = pendingPos_;
     pendingForce_ = 0.0;
+    pendingPosWeight_ = 0.0;
     lastAbsorbedForce_ = F;
 
     double rad = 0.0;

@@ -60,6 +60,7 @@ void Soundboard::reset()
     pendingForce_ = 0.0;
     pendingPos_ = 0.5;
     lastRadiation_ = 0.0;
+    lastAbsorbedForce_ = 0.0;
     hpState_ = 0.0;
     for (int i = 0; i < nModes_; ++i)
     {
@@ -79,6 +80,7 @@ void Soundboard::renderNextSample()
     const double F = pendingForce_;
     const double pos = pendingPos_;
     pendingForce_ = 0.0;
+    lastAbsorbedForce_ = F;
 
     double rad = 0.0;
     for (int i = 0; i < nModes_; ++i)

@@ -28,6 +28,7 @@ public:
     void renderNextSample();
 
     double radiationProxy() const noexcept { return lastRadiation_; }
+    double lastAbsorbedForce() const noexcept { return lastAbsorbedForce_; }
     double storedEnergy() const noexcept;
     int    numModes() const noexcept { return nModes_; }
     double modeFrequencyHz (int i) const noexcept;
@@ -40,6 +41,7 @@ private:
     double pendingForce_ { 0.0 };
     double pendingPos_ { 0.5 };
     double lastRadiation_ { 0.0 };
+    double lastAbsorbedForce_ { 0.0 };
     double hpState_ { 0.0 };
     double hpCoeff_ { 0.995 };
 };

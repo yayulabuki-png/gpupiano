@@ -60,8 +60,8 @@ int PianoEngine::findFreeVoice() const noexcept
     if (! voices_ || numVoices_ <= 0)
         return 0;
     int freeIdx = -1;
-    int oldestIdx = 0;
-    int oldestAge = -1;
+    int stealIdx = 0;
+    double stealScore = -1.0; // higher = better steal candidate
     for (int v = 0; v < numVoices_; ++v)
     {
         const auto& voice = (*voices_)[static_cast<size_t>(v)];
@@ -70,13 +70,16 @@ int PianoEngine::findFreeVoice() const noexcept
             freeIdx = v;
             break;
         }
-        if (voice.ageSamples > oldestAge)
+        // Prefer quiet (low energy) and old voices
+        const double E = std::max (1e-18, voice.course.storedEnergyJoules());
+        const double score = static_cast<double> (voice.ageSamples) / E;
+        if (score > stealScore)
         {
-            oldestAge = voice.ageSamples;
-            oldestIdx = v;
+            stealScore = score;
+            stealIdx = v;
         }
     }
-    return (freeIdx >= 0) ? freeIdx : oldestIdx;
+    return (freeIdx >= 0) ? freeIdx : stealIdx;
 }
 
 int PianoEngine::findVoiceByMidi (int midiNote) const noexcept

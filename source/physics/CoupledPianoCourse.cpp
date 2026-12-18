@@ -303,9 +303,10 @@ void CoupledPianoCourse::renderNextSample()
             meff += p.linearDensityKgPerM * p.lengthMetres / 3.0;
         }
         // Weak two-way coupling: board reaction opposes bridge drive (PROVISIONAL)
+        // Scale reaction slightly with key position (bridge more loaded toward treble end)
         double Freact = 0.0;
         if (board_ != nullptr)
-            Freact = 0.15 * board_->lastAbsorbedForce();
+            Freact = (0.12 + 0.10 * keyPosition_) * board_->lastAbsorbedForce();
         const double bridgeAcc = ((Fbridge - Freact) / meff)
                                - bSigma * bridgeVel_
                                - bridgeOmega_ * bridgeOmega_ * bridgePos_;

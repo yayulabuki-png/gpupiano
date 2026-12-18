@@ -287,7 +287,11 @@ void CoupledPianoCourse::renderNextSample()
             const auto& p = strings_[static_cast<size_t>(s)].params;
             meff += p.linearDensityKgPerM * p.lengthMetres / 3.0;
         }
-        const double bridgeAcc = (Fbridge / meff)
+        // Weak two-way coupling: board reaction opposes bridge drive (PROVISIONAL)
+        double Freact = 0.0;
+        if (board_ != nullptr)
+            Freact = 0.15 * board_->lastAbsorbedForce();
+        const double bridgeAcc = ((Fbridge - Freact) / meff)
                                - bSigma * bridgeVel_
                                - bridgeOmega_ * bridgeOmega_ * bridgePos_;
         bridgeVel_ += bridgeAcc * h;

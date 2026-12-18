@@ -80,10 +80,13 @@ const ScaleEntry* PianoScale::entryForMidi (int midiNote) noexcept
 
 double PianoScale::unisonSpreadCents (int midiNote) noexcept
 {
-    if (midiNote <= 50) return 1.0;
-    if (midiNote <= 89)
-        return 1.0 + (midiNote - 50) / (89.0 - 50.0);
-    return 2.0 + 3.0 * (midiNote - 89) / (108.0 - 89.0);
+    // PROVISIONAL: slight mid chorusing, wider treble unisons
+    if (midiNote <= 45) return 0.8;
+    if (midiNote <= 72)
+        return 0.8 + 1.2 * (midiNote - 45) / (72.0 - 45.0); // ~0.8 .. 2.0
+    if (midiNote <= 96)
+        return 2.0 + 1.5 * (midiNote - 72) / (96.0 - 72.0); // ~2.0 .. 3.5
+    return 3.5 + 2.5 * (midiNote - 96) / (108.0 - 96.0);   // ~3.5 .. 6.0
 }
 
 double PianoScale::hammerMassKg (int midiNote) noexcept

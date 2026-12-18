@@ -26,6 +26,8 @@ public:
 
     void noteOn (int midiNote, float velocity01);
     void noteOff (int midiNote);
+    void setSustainPedal (bool down) noexcept;
+    bool sustainPedal() const noexcept { return sustainPedal_; }
 
     double renderNextSample();
 
@@ -39,14 +41,16 @@ private:
     struct Voice
     {
         CoupledPianoCourse course;
-        int  midiNote      { -1 };
-        int  preparedMidi  { -1 }; // last scale/modes built for this voice
-        bool active        { false };
-        int  ageSamples    { 0 };
+        int  midiNote       { -1 };
+        int  preparedMidi   { -1 }; // last scale/modes built for this voice
+        bool active         { false };
+        bool releasePending { false }; // noteOff while sustain held
+        int  ageSamples     { 0 };
     };
 
     double sampleRate_ { 48000.0 };
     int    numVoices_  { 0 };
+    bool   sustainPedal_ { false };
     // Heap pool: full 256-voice state is too large for stack frames
     std::unique_ptr<std::array<Voice, kMaxVoices>> voices_;
     Soundboard board_;

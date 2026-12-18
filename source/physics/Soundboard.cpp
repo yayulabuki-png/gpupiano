@@ -20,21 +20,23 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
     const double fc = 5.0;
     hpCoeff_ = std::exp (-2.0 * kPi * fc / sampleRateHz);
 
+    // PROVISIONAL board modal set (not measured piano plate eigenvalues)
     const double baseFreqs[] = {
-        50.0, 78.0, 95.0, 120.0, 145.0, 170.0,
-        210.0, 260.0, 320.0, 400.0, 500.0, 620.0,
-        780.0, 950.0, 1150.0, 1400.0, 1700.0, 2100.0,
-        2600.0, 3200.0, 4000.0, 5000.0, 6200.0, 7800.0
+        48.0, 72.0, 95.0, 118.0, 145.0, 175.0,
+        210.0, 255.0, 310.0, 380.0, 460.0, 560.0,
+        680.0, 820.0, 1000.0, 1220.0, 1480.0, 1800.0,
+        2200.0, 2700.0, 3300.0, 4100.0, 5200.0, 6500.0
     };
 
     for (int i = 0; i < nModes_; ++i)
     {
         auto& m = modes_[static_cast<size_t>(i)];
         m.omega = 2.0 * kPi * baseFreqs[i];
-        m.mass  = 0.05 + 0.009 * i; // PROVISIONAL higher mobility
-        // lower modes more damped; mid modes ring longer (PROVISIONAL)
-        m.sigma = 5.5 + 0.55 * i; // PROVISIONAL: longer board sustain
-        m.baseResidue = 1.0 / (1.0 + 0.04 * i);
+        // Lower modes: larger modal mass (board bulk); HF: lighter
+        m.mass  = 0.08 / (1.0 + 0.12 * i) + 0.012;
+        // Bass board modes damped more; mid rings longer (PROVISIONAL)
+        m.sigma = 3.5 + 0.35 * i + (i < 3 ? 2.0 : 0.0);
+        m.baseResidue = 1.0 / (1.0 + 0.035 * i);
 
         // Literature-ish radiation efficiency: weak bass, peak mid, treble roll-off
         const double f = baseFreqs[i];
@@ -86,8 +88,10 @@ void Soundboard::renderNextSample()
     for (int i = 0; i < nModes_; ++i)
     {
         auto& m = modes_[static_cast<size_t>(i)];
-        // Position-dependent coupling (PROVISIONAL spatial shape family)
-        const double spatial = 0.50 + 0.50 * std::sin (kPi * (i + 1) * pos);
+        // Position-dependent coupling: 1st + 2nd spatial family (PROVISIONAL plate-ish)
+        const double s1 = std::sin (kPi * (i + 1) * pos);
+        const double s2 = std::sin (2.0 * kPi * (i + 1) * 0.5 * pos);
+        const double spatial = 0.55 + 0.35 * s1 + 0.10 * s2;
         const double residue = m.baseResidue * spatial;
         // symplectic Euler: velocity then position
         const double acc = (F * residue / m.mass)

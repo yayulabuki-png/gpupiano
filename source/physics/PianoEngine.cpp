@@ -44,6 +44,7 @@ void PianoEngine::reset()
 {
     board_.reset();
     lastRadiation_ = 0.0;
+    lastPan_ = 0.5;
     if (! voices_)
         return;
     for (int v = 0; v < numVoices_; ++v)
@@ -204,11 +205,24 @@ void PianoEngine::setSoftPedalDepth (float depth01) noexcept
 
 double PianoEngine::renderNextSample()
 {
+    double L = 0.0, R = 0.0;
+    renderNextSampleStereo (L, R);
+    return 0.5 * (L + R);
+}
+
+void PianoEngine::renderNextSampleStereo (double& outL, double& outR)
+{
     if (! voices_)
     {
         lastRadiation_ = 0.0;
-        return 0.0;
+        lastPan_ = 0.5;
+        outL = outR = 0.0;
+        return;
     }
+
+    double panAcc = 0.0;
+    double panW = 0.0;
+
     for (int v = 0; v < numVoices_; ++v)
     {
         auto& voice = (*voices_)[static_cast<size_t>(v)];
@@ -218,6 +232,12 @@ double PianoEngine::renderNextSample()
         voice.course.renderNextSample();
         ++voice.ageSamples;
 
+        const double w = std::max (1e-12, voice.course.storedEnergyJoules());
+        const double keyPos = (voice.midiNote - PianoScale::kLowestMidi)
+                            / static_cast<double> (PianoScale::kHighestMidi - PianoScale::kLowestMidi);
+        panAcc += w * keyPos;
+        panW += w;
+
         if (! voice.course.isActive())
         {
             voice.active = false;
@@ -225,9 +245,18 @@ double PianoEngine::renderNextSample()
         }
     }
 
+    if (panW > 0.0)
+        lastPan_ = panAcc / panW;
+
     board_.renderNextSample();
     lastRadiation_ = board_.radiationProxy();
-    return lastRadiation_;
+
+    // Equal-power pan from lastPan_ (0=left .. 1=right)
+    const double ang = lastPan_ * (0.5 * 3.14159265358979323846);
+    const double gL = std::cos (ang);
+    const double gR = std::sin (ang);
+    outL = lastRadiation_ * gL;
+    outR = lastRadiation_ * gR;
 }
 
 int PianoEngine::activeVoiceCount() const noexcept

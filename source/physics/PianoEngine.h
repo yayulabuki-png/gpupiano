@@ -36,6 +36,8 @@ public:
     float softPedalDepth() const noexcept { return softPedalDepth_; }
 
     double renderNextSample();
+    // Stereo: key-position pan of radiation proxy (PROVISIONAL, not calibrated field)
+    void   renderNextSampleStereo (double& outL, double& outR);
 
     int    activeVoiceCount() const noexcept;
     int    maxVoices() const noexcept { return numVoices_; }
@@ -62,6 +64,7 @@ private:
     std::unique_ptr<std::array<Voice, kMaxVoices>> voices_;
     Soundboard board_;
     double lastRadiation_ { 0.0 };
+    double lastPan_ { 0.5 }; // 0=left .. 1=right, force-weighted active keys
 
     int findFreeVoice() const noexcept;
     int findVoiceByMidi (int midiNote) const noexcept;

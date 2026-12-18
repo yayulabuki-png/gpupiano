@@ -42,10 +42,13 @@ void processBlockImpl (PianoEngine& engine, juce::AudioBuffer<Sample>& buffer, j
         const int pos = std::clamp (metadata.samplePosition, 0, n);
         while (cursor < pos)
         {
-            const Sample s = static_cast<Sample> (engine.renderNextSample());
-            L[cursor] = s;
+            double sL = 0.0, sR = 0.0;
+            engine.renderNextSampleStereo (sL, sR);
+            L[cursor] = static_cast<Sample> (sL);
             if (R != nullptr)
-                R[cursor] = s;
+                R[cursor] = static_cast<Sample> (sR);
+            else
+                L[cursor] = static_cast<Sample> (0.5 * (sL + sR));
             ++cursor;
         }
 
@@ -68,10 +71,13 @@ void processBlockImpl (PianoEngine& engine, juce::AudioBuffer<Sample>& buffer, j
 
     while (cursor < n)
     {
-        const Sample s = static_cast<Sample> (engine.renderNextSample());
-        L[cursor] = s;
+        double sL = 0.0, sR = 0.0;
+        engine.renderNextSampleStereo (sL, sR);
+        L[cursor] = static_cast<Sample> (sL);
         if (R != nullptr)
-            R[cursor] = s;
+            R[cursor] = static_cast<Sample> (sR);
+        else
+            L[cursor] = static_cast<Sample> (0.5 * (sL + sR));
         ++cursor;
     }
 }

@@ -100,6 +100,24 @@ int main()
         EXPECT_TRUE (std::isfinite (ePeak));
     }
 
+    // Gate E/D smoke: after noteOff, energy should fall (damper + losses)
+    {
+        PianoEngine eng3;
+        EXPECT_TRUE (eng3.prepare (48000.0, 8));
+        eng3.noteOn (69, 0.85f);
+        for (int i = 0; i < 2000; ++i)
+            eng3.renderNextSample();
+        const double eAtOff = eng3.totalStoredEnergy();
+        eng3.noteOff (69);
+        for (int i = 0; i < 12000; ++i)
+            eng3.renderNextSample();
+        const double eLater = eng3.totalStoredEnergy();
+        std::cout << "decayEnergy atOff=" << eAtOff << " later=" << eLater << "\n";
+        EXPECT_TRUE (std::isfinite (eAtOff) && std::isfinite (eLater));
+        EXPECT_TRUE (eAtOff > 1e-9);
+        EXPECT_TRUE (eLater < eAtOff * 0.85);
+    }
+
     std::cout << "failures=" << failures << " (still FAILED project)\n";
     return failures > 0 ? EXIT_FAILURE : EXIT_SUCCESS;
 }

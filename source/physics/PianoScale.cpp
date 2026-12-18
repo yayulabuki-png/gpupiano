@@ -129,7 +129,7 @@ bool PianoScale::fillCourseParams (int midiNote,
         const double r = 0.5 * e->coreDiameterMetres;
         // Effective EI: bare steel core underestimates piano inharmonicity (wound, tension geometry).
         // PROVISIONAL scale factor for audible partial stretch (Gate A B2/B3).
-        constexpr double kInharmEIScale = 12.0;
+        constexpr double kInharmEIScale = 40.0;
         p.bendingStiffnessNm2 = kInharmEIScale * kSteelYoungModulus
                               * 3.14159265358979323846 * r * r * r * r / 4.0;
 

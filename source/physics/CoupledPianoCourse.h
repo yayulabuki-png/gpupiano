@@ -49,6 +49,8 @@ public:
     void reset();
     void noteOn (double hammerVelocityMetresPerSecond);
     void noteOff();
+    // Partial damper (half-pedal): amount 0..1 (1 = full felt mute)
+    void noteOffWithDamper (double amount01);
 
     void renderNextSample();
 
@@ -122,6 +124,7 @@ private:
     bool   active_    { false };
     bool   releasing_ { false };
     double damperAmount_ { 0.0 };
+    double damperTarget_ { 1.0 };
 
     double cumBridgeWork_ { 0.0 };
     double cumHammerWork_ { 0.0 };

@@ -70,6 +70,8 @@ public:
         return contactSamples_ / sampleRate_;
     }
     int    internalSubsteps() const noexcept { return internalSubsteps_; }
+    // PROVISIONAL: small direct radiation from contact-region velocity (attack)
+    double stringRadiationProxy() const noexcept { return lastStringRad_; }
 
 private:
     struct Mode
@@ -119,6 +121,7 @@ private:
     double lastBridgeDriveForce_ { 0.0 };
     double lastHammerForce_ { 0.0 };
     double peakHammerForce_ { 0.0 };
+    double lastStringRad_ { 0.0 };
     int    contactSamples_ { 0 };
 
     bool   active_    { false };

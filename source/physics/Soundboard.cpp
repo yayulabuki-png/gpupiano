@@ -43,7 +43,7 @@ bool Soundboard::prepare (double sampleRateHz, int numModes)
         if (f < 100.0)
             m.radiationWeight = 0.10 + 0.55 * (f / 100.0);
         else if (f < 900.0)
-            m.radiationWeight = 0.65 + 0.40 * ((f - 100.0) / 800.0);
+            m.radiationWeight = 0.70 + 0.45 * ((f - 100.0) / 800.0);
         else if (f < 2800.0)
             m.radiationWeight = 1.05;
         else
@@ -110,7 +110,7 @@ void Soundboard::renderNextSample()
     }
 
     // PROVISIONAL diagnostic scale – NOT calibrated sound pressure
-    const double scaled = rad * 14.0;
+    const double scaled = rad * 16.0;
     const double out = scaled - hpState_;
     hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
     // Gentle soft-knee (less aggressive than tanh/0.25) — still NOT calibrated SPL

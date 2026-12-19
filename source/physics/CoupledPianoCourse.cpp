@@ -156,6 +156,7 @@ void CoupledPianoCourse::reset()
     lastBridgeDriveForce_ = 0.0;
     lastHammerForce_ = 0.0;
     peakHammerForce_ = 0.0;
+    lastStringRad_ = 0.0;
     contactSamples_ = 0;
     active_ = false;
     releasing_ = false;
@@ -370,6 +371,21 @@ void CoupledPianoCourse::renderNextSample()
     lastHammerForce_ = hammerForceAcc / static_cast<double> (internalSubsteps_);
     lastBridgeDriveForce_ = bridgeForceAcc / static_cast<double> (internalSubsteps_);
     if (anyContact) ++contactSamples_;
+
+    // PROVISIONAL attack radiation: contact-region transverse velocity (not calibrated SPL)
+    {
+        double rad = 0.0;
+        for (int s = 0; s < numStrings_; ++s)
+        {
+            const auto& st = strings_[static_cast<size_t>(s)];
+            for (int m = 0; m < st.numModes; ++m)
+            {
+                const auto& mode = st.modes[static_cast<size_t>(m)];
+                rad += mode.v * mode.shapeAtContact;
+            }
+        }
+        lastStringRad_ = rad / std::max (1, numStrings_);
+    }
 
     const double db = bridgePos_ - prevBridgePos_;
     cumBridgeWork_ += lastBridgeDriveForce_ * db;

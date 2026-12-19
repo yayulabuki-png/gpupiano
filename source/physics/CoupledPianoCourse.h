@@ -62,6 +62,7 @@ public:
     double bridgeDisplacement() const noexcept { return bridgePos_; }
     double cumulativeBridgeWork() const noexcept { return cumBridgeWork_; }
     double cumulativeHammerWork() const noexcept { return cumHammerWork_; }
+    int contactSampleCount() const noexcept { return contactSamples_; }
     double contactDurationSeconds() const noexcept
     {
         return contactSamples_ / sampleRate_;

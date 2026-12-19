@@ -100,6 +100,7 @@ void CoupledPianoCourse::setHammerParams (const HammerFeltParams& hammer) noexce
     hammerParams_.exponentP = hammer.exponentP;
     hammerParams_.epsilon = hammer.epsilon;
     hammerParams_.tauSeconds = hammer.tauSeconds;
+    hammerParams_.tauUnloadSeconds = hammer.tauUnloadSeconds;
     hammerParams_.maxForceNewtons = hammer.maxForceNewtons;
     hammerParams_.enableFeltDissipation = hammer.enableFeltDissipation;
 }
@@ -149,6 +150,7 @@ void CoupledPianoCourse::reset()
     hammerPos_ = 0.0;
     hammerVel_ = 0.0;
     feltZ_ = 0.0;
+    prevCompression_ = 0.0;
     bridgePos_ = 0.0;
     bridgeVel_ = 0.0;
     lastBridgeDriveForce_ = 0.0;
@@ -177,6 +179,7 @@ void CoupledPianoCourse::noteOn (double hammerVelocityMetresPerSecond)
     hammerPos_ = -2.0e-4;
     hammerVel_ = std::max (0.0, hammerVelocityMetresPerSecond);
     feltZ_ = 0.0;
+    prevCompression_ = 0.0;
     peakHammerForce_ = 0.0;
     contactSamples_ = 0;
     active_ = true;
@@ -198,15 +201,22 @@ double CoupledPianoCourse::computeContactForce (double compression, double h)
 {
     if (compression <= 0.0)
     {
-        feltZ_ *= std::exp (-h / std::max (1e-12, hammerParams_.tauSeconds));
+        // Relax hereditary state with unload time constant
+        const double tauOff = std::max (1e-12, hammerParams_.tauUnloadSeconds);
+        feltZ_ *= std::exp (-h / tauOff);
+        prevCompression_ = 0.0;
         return 0.0;
     }
 
     const double p = hammerParams_.exponentP;
     const double uPow = std::pow (compression, p);
-    const double tau = std::max (1e-12, hammerParams_.tauSeconds);
+    // Asymmetric memory: slower unload → hysteresis loop area (Stulov-ish, PROVISIONAL)
+    const bool unloading = compression < prevCompression_;
+    const double tau = std::max (1e-12,
+        unloading ? hammerParams_.tauUnloadSeconds : hammerParams_.tauSeconds);
     const double a = std::exp (-h / tau);
     feltZ_ = a * feltZ_ + (1.0 - a) * uPow;
+    prevCompression_ = compression;
 
     double F = hammerParams_.enableFeltDissipation
              ? hammerParams_.f0Newtons * (uPow - hammerParams_.epsilon * feltZ_)

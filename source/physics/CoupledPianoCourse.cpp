@@ -323,9 +323,9 @@ void CoupledPianoCourse::renderNextSample()
             meff += p.linearDensityKgPerM * p.lengthMetres / 3.0;
         }
         // Weak two-way coupling: board reaction opposes bridge drive (PROVISIONAL)
-        // Scale reaction slightly with key position (bridge more loaded toward treble end)
+        // Disabled in conservative (lossless) mode for Gate C energy probes
         double Freact = 0.0;
-        if (board_ != nullptr)
+        if (board_ != nullptr && hammerParams_.enableFeltDissipation)
             Freact = (0.15 + 0.12 * keyPosition_) * board_->lastAbsorbedForce();
         const double bridgeAcc = ((Fbridge - Freact) / meff)
                                - bSigma * bridgeVel_
@@ -398,7 +398,7 @@ void CoupledPianoCourse::renderNextSample()
 
     peakEnergy_ = std::max (peakEnergy_, storedEnergyJoules());
 
-    if (board_ != nullptr)
+    if (board_ != nullptr && hammerParams_.enableFeltDissipation)
         board_->addForce (lastBridgeDriveForce_, keyPosition_);
 
     // Retire voice once energy is negligible (frees polyphony slot)

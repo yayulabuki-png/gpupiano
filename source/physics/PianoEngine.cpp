@@ -197,16 +197,33 @@ void PianoEngine::setSustainPedalDepth (float depth01) noexcept
     const bool wasHeld = sustainPedalDepth_ >= 0.5f;
     const bool nowHeld = d >= 0.5f;
     sustainPedalDepth_ = d;
-    if (wasHeld && ! nowHeld && voices_)
+    if (! voices_)
+        return;
+
+    if (wasHeld && ! nowHeld)
     {
         for (int v = 0; v < numVoices_; ++v)
         {
             auto& voice = (*voices_)[static_cast<size_t>(v)];
             if (voice.active && voice.releasePending && ! voice.sostenutoHeld)
             {
-                voice.course.noteOff();
+                if (d > 0.02f)
+                    voice.course.noteOffWithDamper (1.0 - static_cast<double> (d));
+                else
+                    voice.course.noteOff();
                 voice.releasePending = false;
             }
+        }
+    }
+    else if (! nowHeld && d > 0.02f)
+    {
+        // Continuous half-pedal: adjust damper on already-releasing voices
+        const double amount = 1.0 - static_cast<double> (d);
+        for (int v = 0; v < numVoices_; ++v)
+        {
+            auto& voice = (*voices_)[static_cast<size_t>(v)];
+            if (voice.active && ! voice.sostenutoHeld)
+                voice.course.setDamperTarget (amount);
         }
     }
 }

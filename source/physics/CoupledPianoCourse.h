@@ -108,6 +108,7 @@ private:
     double hammerVel_ { 0.0 };
     double feltZ_     { 0.0 };
     double prevCompression_ { 0.0 };
+    double contactRatioOverride_ { -1.0 }; // <0 → use hammerParams_
 
     double bridgePos_ { 0.0 };
     double bridgeVel_ { 0.0 };

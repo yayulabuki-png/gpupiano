@@ -110,7 +110,7 @@ void Soundboard::renderNextSample()
     }
 
     // PROVISIONAL diagnostic scale – NOT calibrated sound pressure
-    const double scaled = rad * 12.0;
+    const double scaled = rad * 14.0;
     const double out = scaled - hpState_;
     hpState_ = hpState_ * hpCoeff_ + scaled * (1.0 - hpCoeff_);
     // Gentle soft-knee (less aggressive than tanh/0.25) — still NOT calibrated SPL

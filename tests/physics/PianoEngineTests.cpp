@@ -173,6 +173,29 @@ int main()
         EXPECT_TRUE (engS.totalStoredEnergy() < 0.05);
     }
 
+    // Half-pedal: residual energy higher than full noteOff
+    {
+        PianoEngine fullMute;
+        EXPECT_TRUE (fullMute.prepare (48000.0, 4));
+        fullMute.noteOn (60, 0.9f);
+        for (int i = 0; i < 1500; ++i) fullMute.renderNextSample();
+        fullMute.noteOff (60);
+        for (int i = 0; i < 6000; ++i) fullMute.renderNextSample();
+        const double eFull = fullMute.totalStoredEnergy();
+
+        PianoEngine half;
+        EXPECT_TRUE (half.prepare (48000.0, 4));
+        half.setSustainPedalDepth (0.35f);
+        half.noteOn (60, 0.9f);
+        for (int i = 0; i < 1500; ++i) half.renderNextSample();
+        half.noteOff (60); // partial damper
+        for (int i = 0; i < 6000; ++i) half.renderNextSample();
+        const double eHalf = half.totalStoredEnergy();
+        std::cout << "halfPedal eFull=" << eFull << " eHalf=" << eHalf << "\n";
+        EXPECT_TRUE (std::isfinite (eFull) && std::isfinite (eHalf));
+        EXPECT_TRUE (eHalf >= eFull * 0.9); // not quieter than full mute
+    }
+
     std::cout << "failures=" << failures << " (still FAILED project)\n";
     return failures > 0 ? EXIT_FAILURE : EXIT_SUCCESS;
 }

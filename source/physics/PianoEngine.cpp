@@ -168,7 +168,14 @@ void PianoEngine::noteOff (int midiNote)
         voice.releasePending = true;
         return;
     }
-    voice.course.noteOff();
+    // Half-pedal: partial damper (depth 0 → full mute, ~0.5 → light)
+    if (sustainPedalDepth_ > 0.02f)
+    {
+        const double amount = 1.0 - static_cast<double> (sustainPedalDepth_);
+        voice.course.noteOffWithDamper (amount);
+    }
+    else
+        voice.course.noteOff();
     voice.releasePending = false;
 }
 

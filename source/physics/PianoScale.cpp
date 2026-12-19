@@ -175,14 +175,13 @@ void PianoScale::fillHammerParams (int midiNote, HammerFeltParams& out) noexcept
     const double t = (midiNote - kLowestMidi)
                    / static_cast<double> (kHighestMidi - kLowestMidi);
 
-    // PROVISIONAL: treble slightly softer f0 + lower force ceiling for stability
-    // (hard treble felt can be revisited once contact integrator is tighter)
-    out.f0Newtons = 7.0e12 * (1.0 - 0.25 * t);   // ~7.0e12 .. ~5.25e12
-    out.exponentP = 2.30 - 0.08 * t;             // ~2.30 .. ~2.22
+    // PROVISIONAL: treble softer/slower felt → slightly longer contact
+    out.f0Newtons = 7.0e12 * (1.0 - 0.35 * t);   // ~7.0e12 .. ~4.55e12
+    out.exponentP = 2.30 - 0.12 * t;             // ~2.30 .. ~2.18
     out.epsilon   = 0.70;
-    out.tauSeconds = 1.2e-5;
-    out.tauUnloadSeconds = 3.6e-5; // ~3x load tau → hysteresis
-    out.maxForceNewtons = 5000.0 * (1.0 - 0.35 * t); // ~5 kN .. ~3.25 kN
+    out.tauSeconds = 1.2e-5 * (1.0 + 0.8 * t);  // longer memory in treble
+    out.tauUnloadSeconds = out.tauSeconds * 3.0;
+    out.maxForceNewtons = 5000.0 * (1.0 - 0.40 * t); // ~5 kN .. ~3.0 kN
     out.enableFeltDissipation = true;
 }
 

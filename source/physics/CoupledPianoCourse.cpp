@@ -157,6 +157,7 @@ void CoupledPianoCourse::reset()
     lastHammerForce_ = 0.0;
     peakHammerForce_ = 0.0;
     lastStringRad_ = 0.0;
+    contactRatioOverride_ = -1.0;
     contactSamples_ = 0;
     active_ = false;
     releasing_ = false;
@@ -180,6 +181,22 @@ void CoupledPianoCourse::noteOn (double hammerVelocityMetresPerSecond)
     // Small approach gap (string at rest ~0); positive direction into string
     hammerPos_ = -2.0e-4;
     hammerVel_ = std::max (0.0, hammerVelocityMetresPerSecond);
+    // PROVISIONAL: louder strikes shift contact slightly toward bridge
+    {
+        const double u = std::clamp (hammerVel_ / 4.0, 0.0, 1.0);
+        const double base = hammerParams_.contactPositionRatio;
+        contactRatioOverride_ = base + 0.025 * u * u;
+        for (int s = 0; s < numStrings_; ++s)
+        {
+            auto& st = strings_[static_cast<size_t>(s)];
+            for (int m = 0; m < st.numModes; ++m)
+            {
+                const int n = m + 1;
+                st.modes[static_cast<size_t>(m)].shapeAtContact =
+                    std::sin (n * 3.14159265358979323846 * contactRatioOverride_);
+            }
+        }
+    }
     feltZ_ = 0.0;
     prevCompression_ = 0.0;
     peakHammerForce_ = 0.0;
@@ -256,7 +273,9 @@ void CoupledPianoCourse::renderNextSample()
 
     for (int step = 0; step < internalSubsteps_; ++step)
     {
-        const double xcRatio = hammerParams_.contactPositionRatio;
+        const double xcRatio = (contactRatioOverride_ > 0.0)
+            ? contactRatioOverride_
+            : hammerParams_.contactPositionRatio;
         // Moving-bridge termination + average modal displacement of the course
         double yModal = 0.0;
         for (int s = 0; s < numStrings_; ++s)

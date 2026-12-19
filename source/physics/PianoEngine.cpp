@@ -123,6 +123,13 @@ void PianoEngine::noteOn (int midiNote, float velocity01)
 
     HammerFeltParams hammer;
     PianoScale::fillHammerParams (midiNote, hammer);
+    // Soft pedal: slightly softer felt (una corda spectrum proxy, PROVISIONAL)
+    if (softPedalDepth_ > 0.0f)
+    {
+        const double s = static_cast<double> (std::clamp (softPedalDepth_, 0.0f, 1.0f));
+        hammer.f0Newtons *= (1.0 - 0.22 * s);
+        hammer.exponentP  = std::max (2.05, hammer.exponentP - 0.08 * s);
+    }
 
     // Rebuild modal bank only when this voice switches key (RT-friendly for repeats)
     if (voice.preparedMidi != midiNote)

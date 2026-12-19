@@ -224,6 +224,12 @@ void CoupledPianoCourse::noteOffWithDamper (double amount01)
     damperTarget_ = std::clamp (amount01, 0.0, 1.0);
 }
 
+void CoupledPianoCourse::setDamperTarget (double amount01) noexcept
+{
+    if (releasing_)
+        damperTarget_ = std::clamp (amount01, 0.0, 1.0);
+}
+
 double CoupledPianoCourse::computeContactForce (double compression, double h)
 {
     if (compression <= 0.0)

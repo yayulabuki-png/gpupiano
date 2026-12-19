@@ -51,6 +51,8 @@ public:
     void noteOff();
     // Partial damper (half-pedal): amount 0..1 (1 = full felt mute)
     void noteOffWithDamper (double amount01);
+    // Update damper target while already releasing (continuous half-pedal)
+    void setDamperTarget (double amount01) noexcept;
 
     void renderNextSample();
 

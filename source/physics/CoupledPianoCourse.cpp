@@ -160,6 +160,7 @@ void CoupledPianoCourse::reset()
     active_ = false;
     releasing_ = false;
     damperAmount_ = 0.0;
+    damperTarget_ = 1.0;
     cumBridgeWork_ = 0.0;
     cumHammerWork_ = 0.0;
     peakEnergy_ = 0.0;
@@ -185,6 +186,7 @@ void CoupledPianoCourse::noteOn (double hammerVelocityMetresPerSecond)
     active_ = true;
     releasing_ = false;
     damperAmount_ = 0.0;
+    damperTarget_ = 1.0;
     cumBridgeWork_ = 0.0;
     cumHammerWork_ = 0.0;
     peakEnergy_ = 0.0;
@@ -195,6 +197,13 @@ void CoupledPianoCourse::noteOn (double hammerVelocityMetresPerSecond)
 void CoupledPianoCourse::noteOff()
 {
     releasing_ = true;
+    damperTarget_ = 1.0;
+}
+
+void CoupledPianoCourse::noteOffWithDamper (double amount01)
+{
+    releasing_ = true;
+    damperTarget_ = std::clamp (amount01, 0.0, 1.0);
 }
 
 double CoupledPianoCourse::computeContactForce (double compression, double h)
@@ -331,9 +340,14 @@ void CoupledPianoCourse::renderNextSample()
                 st.modes[static_cast<size_t>(m)].q += st.modes[static_cast<size_t>(m)].v * h;
         }
 
-        // Damper felt: ramp in over ~8 ms after noteOff (not an instant mute)
+        // Damper felt: ramp toward target over ~8 ms (half-pedal uses target < 1)
         if (releasing_)
-            damperAmount_ = std::min (1.0, damperAmount_ + h / 0.008);
+        {
+            if (damperAmount_ < damperTarget_)
+                damperAmount_ = std::min (damperTarget_, damperAmount_ + h / 0.008);
+            else
+                damperAmount_ = std::max (damperTarget_, damperAmount_ - h / 0.008);
+        }
         else
             damperAmount_ = std::max (0.0, damperAmount_ - h / 0.003);
 

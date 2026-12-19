@@ -325,7 +325,7 @@ void CoupledPianoCourse::renderNextSample()
         // Scale reaction slightly with key position (bridge more loaded toward treble end)
         double Freact = 0.0;
         if (board_ != nullptr)
-            Freact = (0.12 + 0.10 * keyPosition_) * board_->lastAbsorbedForce();
+            Freact = (0.15 + 0.12 * keyPosition_) * board_->lastAbsorbedForce();
         const double bridgeAcc = ((Fbridge - Freact) / meff)
                                - bSigma * bridgeVel_
                                - bridgeOmega_ * bridgeOmega_ * bridgePos_;

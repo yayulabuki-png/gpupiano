@@ -296,7 +296,18 @@ void PianoEngine::renderNextSampleStereo (double& outL, double& outR)
         lastPan_ = panAcc / panW;
 
     board_.renderNextSample();
-    lastRadiation_ = board_.radiationProxy();
+    // Mix board radiation with small direct string contribution (attack presence)
+    double stringLeak = 0.0;
+    for (int v = 0; v < numVoices_; ++v)
+    {
+        const auto& voice = (*voices_)[static_cast<size_t>(v)];
+        if (voice.active)
+            stringLeak += voice.course.stringRadiationProxy();
+    }
+    const double boardR = board_.radiationProxy();
+    // Soft-knee mix; coefficients PROVISIONAL (not calibrated field)
+    const double mixed = boardR + 0.08 * std::tanh (stringLeak * 0.15);
+    lastRadiation_ = mixed;
 
     // Equal-power pan from lastPan_ (0=left .. 1=right)
     const double ang = lastPan_ * (0.5 * 3.14159265358979323846);

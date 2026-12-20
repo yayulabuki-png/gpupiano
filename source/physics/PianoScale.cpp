@@ -95,7 +95,8 @@ double PianoScale::hammerMassKg (int midiNote) noexcept
         return 0.009;
     const double t = (midiNote - kLowestMidi)
                    / static_cast<double> (kHighestMidi - kLowestMidi);
-    return 0.011 - 0.006 * t;
+    // PROVISIONAL: less aggressive mass drop in treble (contact duration)
+    return 0.011 - 0.0045 * t; // ~0.011 .. ~0.0065
 }
 
 double PianoScale::contactPositionRatio (int midiNote) noexcept
@@ -154,12 +155,11 @@ bool PianoScale::fillCourseParams (int midiNote,
         p.detuneRatio = std::pow (2.0, cents / 1200.0);
 
         const double f0Approx = 440.0 * std::pow (2.0, (midiNote - 69) / 12.0);
-        // PROVISIONAL frequency-dependent loss (higher modes die faster)
-        // Bass: longer ring; treble: quicker decay
-        p.sigma0 = 0.0012 * f0Approx + 0.015;
-        if (p.sigma0 < 0.025) p.sigma0 = 0.025;
-        if (p.sigma0 > 3.2) p.sigma0 = 3.2;
-        p.sigma1 = 1.5e-6 * f0Approx + 1.2e-5;
+        // PROVISIONAL: bass rings longer; treble still decays faster
+        p.sigma0 = 0.0010 * f0Approx + 0.012;
+        if (p.sigma0 < 0.018) p.sigma0 = 0.018;
+        if (p.sigma0 > 3.0) p.sigma0 = 3.0;
+        p.sigma1 = 1.4e-6 * f0Approx + 1.0e-5;
     }
     return true;
 }

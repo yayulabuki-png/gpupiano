@@ -38,12 +38,12 @@ bpbp1LookAndFeel::bpbp1LookAndFeel()
     setColour (juce::PopupMenu::textColourId, textPrimary);
     setColour (juce::PopupMenu::highlightedBackgroundColourId, accentSoft);
     setColour (juce::PopupMenu::highlightedTextColourId, textPrimary);
-    setColour (juce::MidiKeyboardComponent::whiteNoteColourId, 0xffeee9df);
-    setColour (juce::MidiKeyboardComponent::blackNoteColourId, 0xff252c38);
-    setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, 0xff7d8794);
-    setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, 0x3373b6a1);
-    setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, 0x66e6b85c);
-    setColour (juce::MidiKeyboardComponent::textLabelColourId, 0xff47515e);
+    setColour (juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour (0xffeee9df));
+    setColour (juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour (0xff252c38));
+    setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, juce::Colour (0xff7d8794));
+    setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, juce::Colour (0x3373b6a1));
+    setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, juce::Colour (0x66e6b85c));
+    setColour (juce::MidiKeyboardComponent::textLabelColourId, juce::Colour (0xff47515e));
 }
 
 void bpbp1LookAndFeel::drawButtonBackground (juce::Graphics& g,
@@ -151,7 +151,6 @@ bpbp1AudioProcessorEditor::bpbp1AudioProcessorEditor (bpbp1AudioProcessor& proce
             false,      // display individual output channels
             false);     // keep device, sample-rate and buffer options visible
         audioDeviceSelector_->setItemHeight (36);
-        audioDeviceSelector_->setColour (juce::Component::backgroundColourId, surface);
         addAndMakeVisible (*audioDeviceSelector_);
         modeBadge_.setText ("STANDALONE  •  DEVICE CONTROL", juce::dontSendNotification);
     }

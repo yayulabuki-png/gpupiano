@@ -52,6 +52,7 @@ private:
     juce::Label audioStatus_;
     juce::Label audioHint_;
     juce::Label hostAudioInfo_;
+    juce::Viewport audioSettingsViewport_;
     std::unique_ptr<juce::AudioDeviceSelectorComponent> audioDeviceSelector_;
     juce::AudioDeviceManager* audioDeviceManager_ { nullptr };
 

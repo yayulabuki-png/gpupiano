@@ -173,6 +173,7 @@ bpbp1AudioProcessorEditor::bpbp1AudioProcessorEditor (bpbp1AudioProcessor& proce
 bpbp1AudioProcessorEditor::~bpbp1AudioProcessorEditor()
 {
     stopTimer();
+    audioSettingsViewport_.setViewedComponent (nullptr, false);
     setLookAndFeel (nullptr);
 }
 

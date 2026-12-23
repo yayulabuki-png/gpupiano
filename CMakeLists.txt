@@ -82,6 +82,8 @@ if(BPBP1_HAS_JUCE AND (BPBP1_BUILD_VST3 OR BPBP1_BUILD_STANDALONE))
         PRIVATE
             source/plugin/PluginProcessor.cpp
             source/plugin/PluginProcessor.h
+            source/plugin/PluginEditor.cpp
+            source/plugin/PluginEditor.h
     )
 
     target_include_directories(bpbp1Plugin

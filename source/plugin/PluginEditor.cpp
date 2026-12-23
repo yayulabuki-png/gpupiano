@@ -151,7 +151,10 @@ bpbp1AudioProcessorEditor::bpbp1AudioProcessorEditor (bpbp1AudioProcessor& proce
             false,      // display individual output channels
             false);     // keep device, sample-rate and buffer options visible
         audioDeviceSelector_->setItemHeight (36);
-        addAndMakeVisible (*audioDeviceSelector_);
+        audioSettingsViewport_.setScrollBarsShown (false, true);
+        audioSettingsViewport_.setScrollBarThickness (10);
+        audioSettingsViewport_.setViewedComponent (audioDeviceSelector_.get(), false);
+        addAndMakeVisible (audioSettingsViewport_);
         modeBadge_.setText ("STANDALONE  •  DEVICE CONTROL", juce::dontSendNotification);
     }
     else
@@ -198,8 +201,7 @@ void bpbp1AudioProcessorEditor::showPage (Page page)
 
     audioStatus_.setVisible (! showingInstrument && audioDeviceManager_ != nullptr);
     audioHint_.setVisible (! showingInstrument && audioDeviceManager_ != nullptr);
-    if (audioDeviceSelector_ != nullptr)
-        audioDeviceSelector_->setVisible (! showingInstrument);
+    audioSettingsViewport_.setVisible (! showingInstrument && audioDeviceSelector_ != nullptr);
 
     hostAudioInfo_.setVisible (! showingInstrument && audioDeviceManager_ == nullptr);
     resized();

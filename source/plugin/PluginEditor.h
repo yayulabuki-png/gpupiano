@@ -3,9 +3,7 @@
 #include "plugin/PluginProcessor.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 
-#if defined(JucePlugin_Build_Standalone) && JucePlugin_Build_Standalone
- #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
-#endif
+#include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
 
 namespace bpbp1 {
 

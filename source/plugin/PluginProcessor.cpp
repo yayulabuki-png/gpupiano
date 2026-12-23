@@ -1,4 +1,5 @@
 #include "plugin/PluginProcessor.h"
+#include "plugin/PluginEditor.h"
 #include "physics/PianoScale.h"
 #include <algorithm>
 
@@ -10,32 +11,38 @@ bpbp1AudioProcessor::bpbp1AudioProcessor()
 {
 }
 
-void bpbp1AudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*/)
+void bpbp1AudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    // Design premises: 256 voices; sample rate up to 384 kHz (44.1–384 kHz)
-    currentSampleRate_ = sampleRate;
+    currentSampleRate_.store (sampleRate, std::memory_order_relaxed);
+    currentBlockSize_.store (samplesPerBlock, std::memory_order_relaxed);
     prepared_ = engine_.prepare (sampleRate, 256);
+    activeVoiceCount_.store (0, std::memory_order_relaxed);
 }
 
 void bpbp1AudioProcessor::releaseResources()
 {
     engine_.reset();
     prepared_ = false;
+    activeVoiceCount_.store (0, std::memory_order_relaxed);
 }
 
 namespace {
 
 template <typename Sample>
-void processBlockImpl (PianoEngine& engine, juce::AudioBuffer<Sample>& buffer, juce::MidiBuffer& midi)
+void processBlockImpl (PianoEngine& engine,
+                       juce::MidiKeyboardState& keyboardState,
+                       juce::AudioBuffer<Sample>& buffer,
+                       juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
 
     const int n = buffer.getNumSamples();
+    keyboardState.processNextMidiBuffer (midi, 0, n, true);
+
     Sample* L = buffer.getWritePointer (0);
     Sample* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
 
-    // Sample-accurate MIDI: walk events and fill audio between them
     int cursor = 0;
     for (const auto metadata : midi)
     {
@@ -94,7 +101,8 @@ void bpbp1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         buffer.clear();
         return;
     }
-    processBlockImpl (engine_, buffer, midi);
+    processBlockImpl (engine_, keyboardState_, buffer, midi);
+    activeVoiceCount_.store (engine_.activeVoiceCount(), std::memory_order_relaxed);
 }
 
 void bpbp1AudioProcessor::processBlock (juce::AudioBuffer<double>& buffer,
@@ -105,12 +113,13 @@ void bpbp1AudioProcessor::processBlock (juce::AudioBuffer<double>& buffer,
         buffer.clear();
         return;
     }
-    processBlockImpl (engine_, buffer, midi);
+    processBlockImpl (engine_, keyboardState_, buffer, midi);
+    activeVoiceCount_.store (engine_.activeVoiceCount(), std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* bpbp1AudioProcessor::createEditor()
 {
-    return new juce::GenericAudioProcessorEditor (*this);
+    return new bpbp1AudioProcessorEditor (*this);
 }
 
 } // namespace bpbp1

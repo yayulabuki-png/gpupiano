@@ -1,10 +1,6 @@
 #pragma once
-
-// JUCE AudioProcessor skeleton for bpbp1.
-// Compiled only when juce_add_plugin target is enabled.
-// Project verdict remains FAILED until Gate F.
-
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <atomic>
 #include "physics/PianoEngine.h"
 
 namespace bpbp1 {
@@ -47,16 +43,21 @@ public:
         return true;
     }
 
-    // Host sample rate is accepted in [44.1 kHz, 384 kHz] at prepareToPlay.
-    // Bit depth preference (16/24/32) for host/device conversion metadata.
+    juce::MidiKeyboardState& getKeyboardState() noexcept { return keyboardState_; }
+    int activeVoiceCount() const noexcept { return activeVoiceCount_.load (std::memory_order_relaxed); }
+    int currentBlockSizeSamples() const noexcept { return currentBlockSize_.load (std::memory_order_relaxed); }
+    double currentSampleRateHz() const noexcept { return currentSampleRate_.load (std::memory_order_relaxed); }
+
     void setPreferredBitDepth (BitDepth bits) noexcept { preferredBitDepth_ = bits; }
     BitDepth getPreferredBitDepth() const noexcept { return preferredBitDepth_; }
-    double currentSampleRateHz() const noexcept { return currentSampleRate_; }
 
 private:
     PianoEngine engine_;
+    juce::MidiKeyboardState keyboardState_;
     bool prepared_ { false };
-    double currentSampleRate_ { kDefaultSampleRateHz };
+    std::atomic<double> currentSampleRate_ { kDefaultSampleRateHz };
+    std::atomic<int> currentBlockSize_ { 0 };
+    std::atomic<int> activeVoiceCount_ { 0 };
     BitDepth preferredBitDepth_ { BitDepth::Bit32 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (bpbp1AudioProcessor)

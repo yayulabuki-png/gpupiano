@@ -139,7 +139,6 @@ bpbp1AudioProcessorEditor::bpbp1AudioProcessorEditor (bpbp1AudioProcessor& proce
     audioHint_.setText ("Buffer values are provided by the selected audio driver.",
                         juce::dontSendNotification);
 
-#if defined(JucePlugin_Build_Standalone) && JucePlugin_Build_Standalone
     if (auto* standalone = juce::StandalonePluginHolder::getInstance())
     {
         audioDeviceManager_ = &standalone->deviceManager;
@@ -157,7 +156,6 @@ bpbp1AudioProcessorEditor::bpbp1AudioProcessorEditor (bpbp1AudioProcessor& proce
         modeBadge_.setText ("STANDALONE  •  DEVICE CONTROL", juce::dontSendNotification);
     }
     else
-#endif
     {
         hostAudioInfo_.setText (
             "AUDIO DEVICE AND BUFFER ARE CONTROLLED BY YOUR PLUGIN HOST",

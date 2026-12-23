@@ -15,15 +15,24 @@ Project and product name: **bpbp1**.
 | Bit depth | **16 / 24 / 32 bit** (host preference; internal float32/64) |
 | Real-time | No heap allocation in render/processBlock |
 
+## Application interface
+
+- Shared custom JUCE editor for Standalone and VST3.
+- Standalone Audio I/O page is bound to JUCE's actual standalone device manager and exposes device/driver, output channels, sample rate, and driver-supported buffer sizes.
+- Integrated 88-note virtual keyboard routes through MidiKeyboardState and the existing sample-accurate processor MIDI path.
+- VST3 reports host-owned audio configuration rather than presenting controls it cannot apply.
+- Buffer duration telemetry is callback-block duration, not round-trip latency.
+- Windows device switching, persistence, MIDI-input, and VST3-host checks remain required acceptance tests; this interface change is not yet validated on physical Windows audio devices.
+
 ## Physics snapshot (PROVISIONAL)
 
 - A4 f1 ≈ 439.8 Hz; B2/B3 inharm reported; contact ~1.27 ms; peakF ~80 N (A4)
 - Asymmetric felt τ (load/unload); velocity-dependent contact position
 - Ramped damper; half-pedal (CC64 depth); register bridge mobility
 - Unison 0.9–6¢; shared modal soundboard (24 modes) + string radiation leak
-- Stereo equal-power pan from energy-weighted key position
-- CC64 sustain / half-pedal; CC66 sostenuto; CC67 soft (velocity + felt soften)
 - Sample-accurate MIDI; Windows CI: physics + VST3 + Standalone
+- CC64 sustain / half-pedal; CC66 sostenuto; CC67 soft (velocity + felt soften)
+- Stereo equal-power pan from energy-weighted key position
 
 ## Gates
 
@@ -33,7 +42,7 @@ Project and product name: **bpbp1**.
 | B contact/felt | partial (~1.27 ms A4; Stulov-ish hereditary + asymmetric τ) |
 | C energy/bridge | partial (drift ~0.07; conservative mode isolates board) |
 | D soundboard | partial (24 modes; spatial residue; force-weighted pos) |
-| E processBlock | pedals + stereo + 256 poly + 384 kHz |
+| E processBlock | partial (pedals + stereo + 256 poly + 384 kHz; virtual keyboard integration pending CI) |
 | F listening | not started |
 
 ## Absolute rule

@@ -151,7 +151,7 @@ bpbp1AudioProcessorEditor::bpbp1AudioProcessorEditor (bpbp1AudioProcessor& proce
             false,      // display individual output channels
             false);     // keep device, sample-rate and buffer options visible
         audioDeviceSelector_->setItemHeight (36);
-        audioSettingsViewport_.setScrollBarsShown (false, true);
+        audioSettingsViewport_.setScrollBarsShown (true, false);
         audioSettingsViewport_.setScrollBarThickness (10);
         audioSettingsViewport_.setViewedComponent (audioDeviceSelector_.get(), false);
         addAndMakeVisible (audioSettingsViewport_);

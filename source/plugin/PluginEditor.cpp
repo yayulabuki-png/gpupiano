@@ -131,7 +131,7 @@ bpbp1AudioProcessorEditor::bpbp1AudioProcessorEditor (bpbp1AudioProcessor& proce
     styleLabel (hostAudioInfo_, 15.0f, textPrimary, true);
 
     keyboard_.setAvailableRange (21, 108);
-    keyboard_.setKeyWidth (15.0f);
+    keyboard_.setKeyWidth (18.5f);
     keyboard_.setScrollButtonsVisible (true);
     keyboard_.setWantsKeyboardFocus (false);
     keyboardHint_.setText ("88 KEYS  •  CLICK TO PLAY  •  MIDI INPUT SUPPORTED",
@@ -274,7 +274,7 @@ void bpbp1AudioProcessorEditor::paint (juce::Graphics& g)
     g.fillRoundedRectangle (header, 16.0f);
 
     auto content = getLocalBounds().toFloat().reduced (20.0f);
-    content.removeFromTop (148.0f);
+    content.removeFromTop (228.0f);
     g.setColour (surface.withAlpha (0.94f));
     g.fillRoundedRectangle (content, 18.0f);
     g.setColour (border.withAlpha (0.8f));

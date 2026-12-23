@@ -25,3 +25,10 @@ JUCE plugin/standalone targets require `libs/JUCE` (not bundled).
 ## Status
 
 See `docs/STATUS.md`. Namespace and targets: `bpbp1`.
+
+
+## Standalone interface
+
+The Standalone and VST3 formats share a custom JUCE instrument interface. Standalone includes an Audio I/O page for selecting the audio driver/output device, sample rate, and buffer sizes supported by that device, plus an 88-note virtual keyboard. VST3 shows the host-managed audio configuration instead. See docs/STANDALONE_AUDIO_UI.md for the interface contract and Windows acceptance checklist.
+
+The new interface is not a listening release: the project verdict remains FAILED / NOT APPROVED FOR LISTENING OR MUSICAL USE until the physical-model gates and listening acceptance are complete.

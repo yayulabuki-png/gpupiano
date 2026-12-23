@@ -136,7 +136,7 @@ bpbp1AudioProcessorEditor::bpbp1AudioProcessorEditor (bpbp1AudioProcessor& proce
     keyboard_.setWantsKeyboardFocus (false);
     keyboardHint_.setText ("88 KEYS  •  CLICK TO PLAY  •  MIDI INPUT SUPPORTED",
                            juce::dontSendNotification);
-    audioHint_.setText ("Buffer values are provided by the selected audio driver.",
+    audioHint_.setText ("Driver rates are listed as reported; engine range is 44.1-384 kHz.",
                         juce::dontSendNotification);
 
     if (auto* standalone = juce::StandalonePluginHolder::getInstance())
@@ -247,14 +247,14 @@ void bpbp1AudioProcessorEditor::refreshTelemetry()
                                       + " samples (" + juce::String (blockMs, 2) + " ms/block)",
                                   juce::dontSendNotification);
             audioHint_.setText (
-                "Buffer choices come from the selected driver. Smaller blocks reduce block duration but leave less processing time.",
+                "Driver rates are listed as reported; engine supports 44.1-384 kHz. Smaller blocks leave less processing headroom.",
                 juce::dontSendNotification);
         }
         else
         {
             audioStatus_.setText ("NO ACTIVE OUTPUT DEVICE", juce::dontSendNotification);
             audioHint_.setText (
-                "Select an available output device below. The standalone host saves its audio setup.",
+                "Select an output below and use a 44.1-384 kHz rate. The standalone host saves this setup.",
                 juce::dontSendNotification);
         }
     }

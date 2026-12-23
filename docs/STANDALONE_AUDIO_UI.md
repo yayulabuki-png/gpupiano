@@ -5,7 +5,7 @@
 The JUCE Standalone build and VST3 share the same custom bpbp1 instrument editor. The editor has two views:
 
 - **Play**: 88-note on-screen MIDI keyboard, live voice count, active sample rate, and callback-block duration.
-- **Audio I/O**: in Standalone, a device selector connected to the actual JUCE standalone host device manager. It exposes available driver/device, output-channel, sample-rate, buffer-size, and MIDI-input controls. Buffer and rate choices are supplied by the selected audio driver; unsupported values are not offered.
+- **Audio I/O**: in Standalone, a device selector connected to the actual JUCE standalone host device manager. It exposes driver/device, output-channel, sample-rate, buffer-size, and MIDI-input controls. JUCE lists sample rates and buffer sizes reported by the active driver; the selector does not filter sample rates against the engine's limits. The engine supports **44.1–384 kHz**, so choose a rate in that range.
 
 The standalone host owns and persists the audio setup using JUCE's existing application settings. Device changes go through the same AudioDeviceManager that feeds the processor, so the controls do not create a second audio stream or bypass the JUCE audio callback.
 
@@ -25,7 +25,7 @@ When loaded as VST3, the editor keeps the same visual language but reports that 
 1. Build both bpbp1Plugin_Standalone and bpbp1Plugin_VST3 with the pinned JUCE 8.0.10 toolchain.
 2. In Standalone, open Audio I/O and confirm driver/device, sample rate, output channels, and buffer controls are visible.
 3. Select each available output driver/device; confirm the active output label follows the actual device.
-4. Change buffer sizes and sample rates only among values offered by the active driver; confirm displayed block duration updates.
+4. Confirm the selected sample rate is within the engine's 44.1–384 kHz range (the driver selector may list additional rates); change buffer sizes and confirm displayed block duration updates.
 5. Restart the Standalone app and verify that JUCE restores the selected audio setup.
 6. Play notes using the on-screen keyboard and an external MIDI input; confirm note-on/off and sustain/sostenuto/soft pedal handling still use the processor MIDI path.
 7. Disconnect/reconnect the selected output and confirm the UI reports no active device and recovers when a device is selected again.
